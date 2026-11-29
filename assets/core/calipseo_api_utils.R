@@ -192,6 +192,43 @@ countFromAPI <- function(name){
 }
 
 #<ARTFISH>
+#accessEffortSurveyPeriodsFromAPI
+accessEffortSurveyPeriodsFromAPI <- function(){
+  calipseoAPIGet("/api/analysis/artfish/periods/effort_survey")
+}
+#accessArtfishA1FromAPI
+accessArtfishA1FromAPI <- function(year = NULL, month = NULL){
+  calipseoAPIGet("/api/analysis/artfish/raising/active_vessels")
+}
+#accessArtfishB1FromAPI
+accessArtfishB1FromAPI <- function(year = NULL, month = NULL){
+  q = NULL
+  if(!is.null(year)){
+    q = list(year = year)
+    if(!is.null(month)) q = c(q, month = month) 
+  }
+  calipseoAPIGet("/api/analysis/artfish/effort/fisher_interview", query = q)
+}
+#accessArtfishB2FromAPI
+accessArtfishB2FromAPI <- function(year = NULL, month = NULL){
+  q = NULL
+  if(!is.null(year)){
+    q = list(year = year)
+    if(!is.null(month)) q = c(q, month = month) 
+  }
+  calipseoAPIGet("/api/analysis/artfish/effort/boat_counting", query = q)
+}
+#accessArtfishCFromAPI
+accessArtfishCFromAPI <- function(year = NULL, month = NULL, source = c("frame_survey","effort_survey")){
+  source = match.arg(source)
+  q = NULL
+  if(!is.null(year)){
+    q = list(year = year)
+    if(!is.null(month)) q = c(q, month = month) 
+  }
+  q = c(q, source = source)
+  calipseoAPIGet("/api/analysis/artfish/active_days", query = q)
+}
 #accessArtfishDFromAPI
 accessArtfishDFromAPI <- function(year = NULL, month = NULL){
   q = NULL
