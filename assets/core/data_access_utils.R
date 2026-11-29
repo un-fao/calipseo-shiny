@@ -1050,55 +1050,50 @@ accessVesselsWithLogBooks <- function(con){ accessVesselsWithLogBooksFromDB(con)
 accessVesselsOwnersWithLogBooks <- function(con){ accessVesselsOwnersWithLogBooksFromDB(con) }
 
 #<MODULE:COMPUTATION>
-accessSurveyPeriods <- function(con){ accessSurveyPeriodsFromDB(con) }
-accessEffortSurveyPeriods <- function(con){ accessEffortSurveyPeriodsFromDB(con)}
-accessActivityPeriods <- function(con){ accessActivityPeriodsFromDB(con) }
+accessSurveyPeriods <- function(con){ accessSurveyPeriodsFromDB(con) } #TODO API
+accessEffortSurveyPeriods <- function(con){ if(useCalipseoAPI()) accessEffortSurveyPeriodsFromAPI() else accessEffortSurveyPeriodsFromDB(con)}
+accessActivityPeriods <- function(con){ accessActivityPeriodsFromDB(con) } #TODO API
 #accessors for Artfish methodology
-accessArtfishA1EffortSurvey <- function(con,year=NULL,month=NULL){ accessArtfishA1EffortSurveyFromDB(con,year=year,month=month) }
 accessArtfishA1 <- function(con,year=NULL,month=NULL){
-  cnt_iso3 = accessCountryISOCode(con)
-  if(cnt_iso3 %in% c("BHR")){
-    #specific case of BHR (for now) where Artfish active vessels are derived from effort survey
-    #parameterization deferred to Calipseo model 2.0 / Calipseo 3.0 with the transition to APIs
-    INFO("Bahrain active vessels - derived from effort survey")
-    accessArtfishA1EffortSurvey(con, year=year, month=month)
+  if(useCalipseoAPI()){
+    accessArtfishA1FromAPI(year=year,month=month)
   }else{
-    accessArtfishA1FromDB(con,year=year,month=month)  
+    switch(getCountryParam(pool, "ARTFISH_A_SOURCE"),
+      "frame_survey" = accessArtfishA1FromDB(con,year=year,month=month),
+      "effort_survey" = accessArtfishA1EffortSurveyFromDB(con, year=year, month=month)
+    )
   }
 }
-accessArtfishA2 <- function(con,year=NULL,month=NULL){ accessArtfishA2FromDB(con,year=year,month=month)   }
-#keep accessArtfishA as identity of accessArtfishA1
-accessArtfishA <- function(con,year=NULL,month=NULL){ accessArtfishA1(con,year=year,month=month) }
-accessArtfishB1 <- function(con,year=NULL,month=NULL){ accessArtfishB1FromDB(con,year=year,month=month) }
+accessArtfishA2 <- function(con,year=NULL,month=NULL){ accessArtfishA2FromDB(con,year=year,month=month) } #TODO API
+accessArtfishA <- function(con,year=NULL,month=NULL){ accessArtfishA1(con,year=year,month=month) } #keep accessArtfishA as identity of accessArtfishA1
+accessArtfishB1 <- function(con,year=NULL,month=NULL){ if(useCalipseoAPI()) accessArtfishB1FromAPI(year=year,month=month) else accessArtfishB1FromDB(con,year=year,month=month) }
 accessArtfishB2 <- function(con,year=NULL,month=NULL){
-  cnt_iso3 = accessCountryISOCode(con)
-  if(cnt_iso3 %in% c("BHR")){
-    #specific case of BHR (for now) where Artfish active days are derived from effort survey
-    #parameterization deferred to Calipseo model 2.0 / Calipseo 3.0 with the transition to APIs
-    INFO("Bahrain effort B2 - derived from effort survey")
-    accessArtfishB2EffortSurveyFromDB(con, year=year,month=month)
+  if(useCalipseoAPI()){
+    accessArtfishB1FromAPI(year=year,month=month)
   }else{
-    accessArtfishB2FromDB(con,year=year,month=month)
+    switch(getCountryParam(pool, "ARTFISH_B_SOURCE"),
+      "frame_survey" = accessArtfishB2FromDB(con,year=year,month=month),
+      "effort_survey" = accessArtfishB2EffortSurveyFromDB(con, year=year,month=month)
+    )
   }
 }
-accessArtfishB3 <- function(con,year=NULL,month=NULL){
-  accessArtfishB3FromDB(con,year=year,month=month)
-}
-accessArtfishCEffortSurvey <- function(con,year=NULL,month=NULL){ accessArtfishCEffortSurveyFromDB(con,year=year,month=month) }
-accessArtfishC <- function(con,year=NULL,month=NULL){ 
-  cnt_iso3 = accessCountryISOCode(con)
-  if(cnt_iso3 %in% c("BHR") & year < 2026){
-    #specific case of BHR (for now) where Artfish active days are derived from effort survey
-    #parameterization deferred to Calipseo model 2.0 / Calipseo 3.0 with the transition to APIs
-    INFO("Bahrain active days - derived from effort survey")
-    accessArtfishCEffortSurvey(con, year=year, month=month)
+accessArtfishB3 <- function(con,year=NULL,month=NULL){ accessArtfishB3FromDB(con,year=year,month=month) } #TODO API
+accessArtfishC <- function(con,year=NULL,month=NULL){
+  source = "frame_survey"
+  cnt_iso3 = accessCountryISOCode(con) #still dependent on pool
+  if(cnt_iso3 %in% c("BHR") & year < 2026)
+  if(useCalipseoAPI()){
+    accessArtfishCFromAPI(year=year,month=month,source=source)
   }else{
-    accessArtfishCFromDB(con,year=year,month=month)  
+    switch(source,
+      "frame_survey" = accessArtfishCFromDB(con,year=year,month=month),
+      "effort_survey" = accessArtfishCEffortSurveyFromDB(con, year=year, month=month)
+    )
   }
 }
 accessArtfishD <- function(con,year=NULL,month=NULL){ if(useCalipseoAPI()) accessArtfishDFromAPI(year=year,month=month) else accessArtfishDFromDB(con,year=year,month=month) }
-accessArtfishARegion <- function(con,year=NULL,month=NULL){ accessArtfishARegionFromDB(con,year=year,month=month) }
-accessArtfishAFleetSegment <- function(con,year=NULL,month=NULL){ accessArtfishAFleetSegmentFromDB(con,year=year,month=month) }
+accessArtfishARegion <- function(con,year=NULL,month=NULL){ accessArtfishARegionFromDB(con,year=year,month=month) } #TODO API
+accessArtfishAFleetSegment <- function(con,year=NULL,month=NULL){ accessArtfishAFleetSegmentFromDB(con,year=year,month=month) } #TODO API
 #multireporting
 accessFDIFishingActivities <- function(con,year=NULL,month=NULL,receiver,exclude_landing_forms=NULL){ accessFDIFishingActivitiesFromDB(con,year=year,month=month,receiver=receiver,exclude_landing_forms=exclude_landing_forms) }
 accessFDIFishingCE <- function(con,year=NULL,month=NULL,receiver,exclude_landing_forms=NULL){ accessFDIFishingCEFromDB(con,year=year,month=month,receiver=receiver,exclude_landing_forms=exclude_landing_forms) }
