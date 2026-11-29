@@ -1,3 +1,32 @@
+# **calipseo-shiny -3.2.x - ONGOING**
+
+## Bug fixes
+
+* [#424](https://github.com/un-fao/calipseo-shiny/issues/424) Computation - release of dependent indicators is broken
+* [#428](https://github.com/un-fao/calipseo-shiny/issues/428) Artfish draft report - Reference data queries - joining fails with MySQL 8.4 due data type mismatch
+
+## New features
+
+* [#421](https://github.com/un-fao/calipseo-shiny/issues/421) API - User profile & mechanism to load modules based on user role restrictions
+
+## Enhancements
+
+* [#427](https://github.com/un-fao/calipseo-shiny/issues/427) Create specific accessor for Bahrain effort data
+* [#429](https://github.com/un-fao/calipseo-shiny/issues/429) Support custom shift in active days data query for BHR / 2026
+
+## New requirements
+
+- [fdishinyr](https://github.com/fdiwg/fdishinyr/releases/tag/0.1.20261123) R package (0.1.20261123 pre-release)
+- [artfishr](https://github.com/fdiwg/artfishr/releases/tag/0.1.20261123) R package (0.1.20261123 pre-release)
+
+
+# **calipseo-shiny -[v3.1.1](https://github.com/un-fao/calipseo-shiny/releases/tag/v3.1.1) - 2026-11-22**
+
+## Bug fixes
+
+* [#424](https://github.com/un-fao/calipseo-shiny/issues/424) Computation - Release of dependent indicators is broken
+
+
 # **calipseo-shiny -[v3.1.0](https://github.com/un-fao/calipseo-shiny/releases/tag/v3.1.0) - 2026-11-17**
 
 ## Bug fixes
