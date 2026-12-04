@@ -155,7 +155,7 @@ calipseoAPIGet <- function(path, query = NULL){
   }
   out <- jsonlite::fromJSON(httr::content(resp, as = "text", encoding = "UTF-8"))
   time <- Sys.time() - start
-  DEBUG("⏳ Calipseo API %s processing time: %s %s", path, as(time, "numeric"), attr(time, "units"))
+  DEBUG("\u23F3 Calipseo API '%s' processing time: %s %s", path, as(time, "numeric"), attr(time, "units"))
   out
 }
 
@@ -169,6 +169,43 @@ fetchUserProfileFromAPI <- function(){
   }
   calipseo_api$user_profile
 }
+
+#<CORE:COUNTRY>
+#Get country profile
+accessCountryProfileFromAPI <- function(){
+  calipseo_api <- calipseoAPIState()
+  if(is.null(calipseo_api$country_profile)){
+    calipseo_api$country_profile <- calipseoAPIGet("/api/analysis/country")
+  }
+  calipseo_api$country_profile
+}
+#Fetch country params
+accessCountryParamsFromAPI <- function(){
+  calipseo_api <- calipseoAPIState()
+  if(is.null(calipseo_api$country_params)){
+    DEBUG("Query country params (API)")
+    calipseo_api$country_params <- calipseoAPIGet("/api/analysis/country/params")
+  }
+  calipseo_api$country_params
+}
+#Get a country param
+getCountryParamFromAPI <- function(code){
+  out <- NULL 
+  country_param = try(calipseoAPIGet(sprintf("/api/analysis/country/params/%s", code)), silent = T)
+  if(!is(country_param, "try-error")){
+    if(!is.null(country_param$CL_CODE_TABLE)){
+      out <- country_param$CL_CODE
+    } else if(!is.null(country_param$TEXT)){
+      out <- country_param$TEXT
+    } else if(!is.null(country_param$BOOLEAN)){
+      out <- country_param$BOOLEAN
+    } else {
+      out <- NULL
+    }
+  }
+  return(out)
+}
+
 
 #<MODULE:HOME>
 #accessCountersFromAPI
@@ -198,7 +235,11 @@ accessEffortSurveyPeriodsFromAPI <- function(){
 }
 #accessArtfishA1FromAPI
 accessArtfishA1FromAPI <- function(year = NULL, month = NULL){
-  calipseoAPIGet("/api/analysis/artfish/raising/active_vessels")
+  a1 = calipseoAPIGet("/api/analysis/artfish/raising/active_vessels")
+  if(length(a1)==0){
+    a1 = artfishr::create_active_vessels_template()
+  }
+  return(a1)
 }
 #accessArtfishB1FromAPI
 accessArtfishB1FromAPI <- function(year = NULL, month = NULL){
@@ -207,7 +248,11 @@ accessArtfishB1FromAPI <- function(year = NULL, month = NULL){
     q = list(year = year)
     if(!is.null(month)) q = c(q, month = month) 
   }
-  calipseoAPIGet("/api/analysis/artfish/effort/fisher_interview", query = q)
+  b1 = calipseoAPIGet("/api/analysis/artfish/effort/fisher_interview", query = q)
+  if(length(b1)==0){
+    b1 = artfishr::create_effort_template("fisher_interview")
+  }
+  return(b1)
 }
 #accessArtfishB2FromAPI
 accessArtfishB2FromAPI <- function(year = NULL, month = NULL){
@@ -216,7 +261,11 @@ accessArtfishB2FromAPI <- function(year = NULL, month = NULL){
     q = list(year = year)
     if(!is.null(month)) q = c(q, month = month) 
   }
-  calipseoAPIGet("/api/analysis/artfish/effort/boat_counting", query = q)
+  b2 = calipseoAPIGet("/api/analysis/artfish/effort/boat_counting", query = q)
+  if(length(b2)==0){
+    b2 = artfishr::create_effort_template("boat_counting")
+  }
+  return(b2)
 }
 #accessArtfishCFromAPI
 accessArtfishCFromAPI <- function(year = NULL, month = NULL, source = c("frame_survey","effort_survey")){
@@ -227,7 +276,11 @@ accessArtfishCFromAPI <- function(year = NULL, month = NULL, source = c("frame_s
     if(!is.null(month)) q = c(q, month = month) 
   }
   q = c(q, source = source)
-  calipseoAPIGet("/api/analysis/artfish/active_days", query = q)
+  ad = calipseoAPIGet("/api/analysis/artfish/active_days", query = q)
+  if(length(ad)==0){
+    ad = artfishr::create_active_days_template()
+  }
+  return(ad)
 }
 #accessArtfishDFromAPI
 accessArtfishDFromAPI <- function(year = NULL, month = NULL){
@@ -236,5 +289,9 @@ accessArtfishDFromAPI <- function(year = NULL, month = NULL){
     q = list(year = year)
     if(!is.null(month)) q = c(q, month = month) 
   }
-  calipseoAPIGet("/api/analysis/artfish/landings", query = q)
+  d = calipseoAPIGet("/api/analysis/artfish/landings", query = q)
+  if(length(d)==0){
+    d = artfishr::create_landings_template()
+  }
+  return(d)
 }

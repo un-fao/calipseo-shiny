@@ -40,11 +40,11 @@ artfish_estimates_explorer <- function(pool, refresh, progress_fn = NULL){
   
   ref_effort_survey_type <- reactive({
     refresh() #ensure we fetch DB data only on refresh
-    accessCountryEffSurvType(pool)
+    getCountryParam(pool, "EFFSURVTYPE")
   })
   minor_strata <- reactive({
     refresh() #ensure we fetch DB data only on refresh
-    accessFDIMinorStrata(pool)
+    getCountryParam(pool, "FDI_MINORSTRATA")
   })
   
   effort_source<-NULL
@@ -60,7 +60,8 @@ artfish_estimates_explorer <- function(pool, refresh, progress_fn = NULL){
     accessArtfishA(pool)
   })
   #census_typology
-  census_typology = reactive({
+  census_typology = NULL
+  if(effort_source == "household_interview") census_typology = reactive({
     refresh() #ensure we fetch DB data only on refresh
     accessArtfishA2(pool)
   })
@@ -100,7 +101,7 @@ artfish_estimates_explorer <- function(pool, refresh, progress_fn = NULL){
     effort_source = reactive({ effort_source }),
     active_vessels = active_vessels,
     active_vessels_strategy = reactive({ active_vessels_strategy }),
-    census_typology = census_typology,
+    census_typology = reactive({ census_typology }),
     active_days = active_days,
     landings = landings,
     minor_strata = minor_strata,
