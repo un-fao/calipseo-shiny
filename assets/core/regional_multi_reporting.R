@@ -8,7 +8,7 @@
 compute_nominal_catches <- function(con, year = NULL, month = NULL, raised_artisanal_data = NULL){
   
   reporting_flow = repfishr::reporting_flow$new(
-    sender = accessCountryISOCode(con), 
+    sender = accessCountryProfileFromDB(con) |> _$country$ISO_3_CODE, 
     sender_type = "country"
   )
   
@@ -55,7 +55,7 @@ compute_nominal_catches <- function(con, year = NULL, month = NULL, raised_artis
         measurement = "catch",
         measurement_type = "NL",
         measurement_value = raised_data$catch_nominal_landed,
-        measurement_unit = accessCountryPrefUnitWeight(con)$CODE
+        measurement_unit = getCountryParam(con, "PREFUNITWEIGHT") |> tolower()
       )
       fdi_data <- rbind(fdi_data, raised_fdi_data)
     }
@@ -71,7 +71,7 @@ compute_nominal_catches <- function(con, year = NULL, month = NULL, raised_artis
 compute_catch_and_effort <- function(con, year = NULL, month = NULL, raised_artisanal_data = NULL){
   
   reporting_flow = repfishr::reporting_flow$new(
-    sender = accessCountryISOCode(con), 
+    sender = accessCountryProfileFromDB(con) |> _$country$ISO_3_CODE, 
     sender_type = "country"
   )
   
@@ -117,7 +117,7 @@ compute_catch_and_effort <- function(con, year = NULL, month = NULL, raised_arti
         measurement = "catch",
         measurement_type = "NL",
         measurement_value = raised_data$catch_nominal_landed,
-        measurement_unit = accessCountryPrefUnitWeight(con)$CODE
+        measurement_unit = getCountryParam(con, "PREFUNITWEIGHT") |> tolower()
         #WE WOULD NEED TO ADD THE PROCESSING TYPES AND ALL OTHERS IF APPLICABLE
       )
       fdi_data <- rbind(fdi_data, raised_fdi_data)
@@ -140,7 +140,7 @@ fao_ns1 <- function(con, data, metadata, file){
   data_for_unfao = data[data$receiver == "UN-FAO",]
   data_for_unfao$receiver = NULL
   reporting_flow = repfishr::reporting_flow$new(
-    sender = accessCountryISOCode(con), 
+    sender = accessCountryProfileFromDB(con) |> _$country$ISO_3_CODE, 
     sender_type = "country"
   )
   task = reporting_flow$getReceiver("UN-FAO")$getTaskDefinitionById("unfao_task_ns1")
@@ -155,7 +155,7 @@ iccat_t1nc <- function(con, data, metadata, file){
   data_for_iccat = data[data$receiver == "ICCAT",]
   data_for_iccat$receiver = NULL
   reporting_flow = repfishr::reporting_flow$new(
-    sender = accessCountryISOCode(con), 
+    sender = accessCountryProfileFromDB(con) |> _$country$ISO_3_CODE, 
     sender_type = "country"
   )
   task = reporting_flow$getReceiver("ICCAT")$getTaskDefinitionById("iccat_task_t1nc")
@@ -170,7 +170,7 @@ iccat_t2ce <- function(con, data, metadata, file){
   data_for_iccat = data[data$receiver == "ICCAT",]
   data_for_iccat$receiver = NULL
   reporting_flow = repfishr::reporting_flow$new(
-    sender = accessCountryISOCode(con), 
+    sender = accessCountryProfileFromDB(con) |> _$country$ISO_3_CODE, 
     sender_type = "country"
   )
   task = reporting_flow$getReceiver("ICCAT")$getTaskDefinitionById("iccat_task_t2ce")
@@ -194,7 +194,7 @@ wecafc_t1nc <- function(con, data, metadata, file){
   data_for_wecafc = data[data$receiver == "WECAFC",]
   data_for_wecafc$receiver = NULL
   reporting_flow = repfishr::reporting_flow$new(
-    sender = accessCountryISOCode(con), 
+    sender = accessCountryProfileFromDB(con) |> _$country$ISO_3_CODE, 
     sender_type = "country"
   )
   task = reporting_flow$getReceiver("WECAFC")$getTaskDefinitionById("dcrf_task_I.2")
@@ -208,7 +208,7 @@ iotc_f1rc <- function(con, data, metadata, file){
   data_for_iotc = data[data$receiver == "IOTC",]
   data_for_iotc$receiver = NULL
   reporting_flow = repfishr::reporting_flow$new(
-    sender = accessCountryISOCode(con), 
+    sender = accessCountryProfileFromDB(con) |> _$country$ISO_3_CODE, 
     sender_type = "country"
   )
   task = reporting_flow$getReceiver("IOTC")$getTaskDefinitionById("iotc_form_f1rc")
@@ -223,7 +223,7 @@ iotc_f3ce <- function(con, data, metadata, file){
   data_for_iotc = data[data$receiver == "IOTC",]
   data_for_iotc$receiver = NULL
   reporting_flow = repfishr::reporting_flow$new(
-    sender = accessCountryISOCode(con), 
+    sender = accessCountryProfileFromDB(con) |> _$country$ISO_3_CODE, 
     sender_type = "country"
   )
   task = reporting_flow$getReceiver("IOTC")$getTaskDefinitionById("iotc_form_f3ce")

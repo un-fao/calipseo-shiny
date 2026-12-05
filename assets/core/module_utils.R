@@ -287,11 +287,11 @@ sidebarMenuFromModules <- function(config){
     if(restrict_modules_access & !is.null(x$roles)){
       enabled = any(calipseo_api$user_profile$givenRoles %in% x$roles)
     }
-    if(enabled){
-      DEBUG("Sidebar - Show '%s' module", x$module)
-    }else{
-      DEBUG("Sidebar - Hide '%s' module", x$module)
-    }
+    # if(enabled){
+    #   DEBUG("Sidebar - Show '%s' module", x$module)
+    # }else{
+    #   DEBUG("Sidebar - Hide '%s' module", x$module)
+    # }
     x$enabled <- enabled
     return(x)
   })
