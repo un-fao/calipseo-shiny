@@ -147,12 +147,14 @@ accessLandingSiteNamesFromDB <- function(con){
 accessRefSpeciesFromDB <- function(con, year = NULL){
   ref_species_sql <- readSQL("data/core/sql/ref_species.sql", language = appConfig$language)
   ref_species <- getFromSQL(con, ref_species_sql, "species")
+  ref_species$ID <- as.character(ref_species$ID)
   return(ref_species)
 }  
 #accessRefFishingUnitsFromDB
 accessRefFishingUnitsFromDB <- function(con){
   ref_fishing_units_sql <- readSQL("data/core/sql/ref_fishing_units.sql", language = appConfig$language)
   ref_fishing_units <- getFromSQL(con, ref_fishing_units_sql, "fishing_units")
+  ref_fishing_units$ID <- as.character(ref_fishing_units$ID)
   return(ref_fishing_units)
 }
 
