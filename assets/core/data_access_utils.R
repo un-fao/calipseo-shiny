@@ -900,8 +900,8 @@ accessVesselsLandingSiteFromDB <- function(con){
 accessAvailableYears <- function(con){ accessAvailableYearsFromDB(con) }
 accessLandingSites <- function(con, sf = TRUE){ accessLandingSitesFromDB(con, sf = sf) }
 accessLandingSiteNames <- function(con){accessLandingSiteNamesFromDB(con) }
-accessRefSpecies <- function(con, year=NULL){ accessRefSpeciesFromDB(con) }
-accessRefFishingUnits = function(con){ accessRefFishingUnitsFromDB(con) }
+accessRefSpecies <- function(con){ if(useCalipseoAPI()) accessCodelistFromAPI("cl_fish_species") else accessRefSpeciesFromDB(con) }
+accessRefFishingUnits = function(con){ if(useCalipseoAPI()) accessCodelistFromAPI("cl_fish_fishing_units") else accessRefFishingUnitsFromDB(con) }
 
 #<COUNTRY PARAMETERS>
 accessCountryProfile <- function(con){ if(useCalipseoAPI()) accessCountryProfileFromAPI() else accessCountryProfileFromDB(con)}
