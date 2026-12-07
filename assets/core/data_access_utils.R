@@ -45,6 +45,16 @@ getFromSQL <- function(con, sql, name){
   return(sql_data)
 }
 
+#SF utils
+#-----------------------------------------------------------------------------------------------------
+#move to FDI
+spatializeTable<- function(data, lon_field = "LONGITUDE", lat_field = "LATITUDE", crs = 4326){
+  sfdata <- data[!is.na(data[,lon_field]) & !is.na(data[,lat_field]),]
+  sfdata <- data[data[,lon_field] != "" & data[,lat_field] != "",]
+  sfdata <- sf::st_as_sf(data, coords = c(lon_field, lat_field), crs = crs)
+  return(sfdata)
+}
+
 
 #Country profile
 #-----------------------------------------------------------------------------------------------------
@@ -129,20 +139,11 @@ accessAvailableYearsFromDB <- function(con){
 accessLandingSitesFromDB <- function(con, sf = TRUE){
   landingsites_sql <- readSQL("data/core/sql/landing_sites.sql",
                               language = appConfig$language)
-  landingsites <- getFromSQL(con, landingsites_sql, "landing_sites")
-  if(sf){
-    landingsites <- landingsites[!is.na(landingsites$LONGITUDE) & !is.na(landingsites$LATITUDE),]
-    landingsites <- landingsites[landingsites$LONGITUDE != "" & landingsites$LATITUDE != "",]
-    landingsites <- sf::st_as_sf(landingsites, coords = c("LONGITUDE", "LATITUDE"), crs = 4326)
-  }
-  return(landingsites)
+  landing_sites <- getFromSQL(con, landingsites_sql, "landing_sites")
+  landing_sites$ID <- as.character(landing_sites$ID)
+  if(sf) landing_sites <- spatializeTable(landing_sites)
+  return(landing_sites)
 }  
-#accessLandingSiteNamesFromDB
-accessLandingSiteNamesFromDB <- function(con){
-  landingsites_sql <- readSQL("data/core/sql/landing_sites_names.sql")
-  landingsites <- getFromSQL(con, landingsites_sql, "landing_site_names")[,1]
-  return(landingsites)
-}
 #accessRefSpeciesFromDB
 accessRefSpeciesFromDB <- function(con, year = NULL){
   ref_species_sql <- readSQL("data/core/sql/ref_species.sql", language = appConfig$language)
@@ -898,8 +899,15 @@ accessVesselsLandingSiteFromDB <- function(con){
 #-----------------------------------------------------------------------------------------------------
 #<COMMON>
 accessAvailableYears <- function(con){ accessAvailableYearsFromDB(con) }
-accessLandingSites <- function(con, sf = TRUE){ accessLandingSitesFromDB(con, sf = sf) }
-accessLandingSiteNames <- function(con){accessLandingSiteNamesFromDB(con) }
+accessLandingSites <- function(con, sf = TRUE){
+  if(useCalipseoAPI()) {
+    ls = accessCodelistFromAPI("cl_fish_landing_sites")
+    if(sf) ls = spatializeTable(ls)
+    ls
+  }else{
+    accessLandingSitesFromDB(con, sf = sf)
+  }
+}
 accessRefSpecies <- function(con){ if(useCalipseoAPI()) accessCodelistFromAPI("cl_fish_species") else accessRefSpeciesFromDB(con) }
 accessRefFishingUnits = function(con){ if(useCalipseoAPI()) accessCodelistFromAPI("cl_fish_fishing_units") else accessRefFishingUnitsFromDB(con) }
 
@@ -916,8 +924,7 @@ countVesselOwners <- function(con){ if(useCalipseoAPI()) countFromAPI("vessel_ow
 countVesselCaptains <- function(con){ if(useCalipseoAPI()) countFromAPI("vessel_captains") else countVesselCaptainsFromDB(con) }
 countFishingTrips <- function(con){ if(useCalipseoAPI()) countFromAPI("fishing_trips") else countFishingTripsFromDB(con) }
 countYears <- function(con){ if(useCalipseoAPI()) countFromAPI("years") else nrow(accessAvailableYears(con)) }
-#no API counter yet: landing sites will follow the Artfish data silo rules
-countLandingSites <- function(con){ countLandingSitesFromDB(con) } #TODO
+countLandingSites <- function(con){ if(useCalipseoAPI()) countFromAPI("landing_sites") else countLandingSitesFromDB(con) }
 
 #<COMMON:VESSELS>
 accessVessels <- function(con){ accessVesselsFromDB(con) }
