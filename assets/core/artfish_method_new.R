@@ -1,7 +1,10 @@
+#DEPRECATED for now (St Lucia fork computation for Artfish)
+#Plan is to migrate to the standard Artfish (with artfishr R package)
+#and deprecate definitely artfish_estimates_b
 artfish_estimates_b<-function(con,year=NULL,month=NULL,data_effort=NULL,data_landing=NULL){
-
+  
   #Access to countries_param
-  country_params<-accessCountryParam(con)
+  country_params<-accessCountryParamsFromDB(con) #pool dependent code
 
   #Check type of survey 
   survey_type<-subset(country_params,CODE=="EFFSURVTYPE")$CL_CODE_ID

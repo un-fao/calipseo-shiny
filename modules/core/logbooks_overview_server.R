@@ -64,7 +64,7 @@ logbooks_overview_server <- function(id, parent.session, lang = NULL, pool, relo
               fluidRow(
                 bs4Dash::infoBox(
                   title = i18n("INFOBOX_OVERVIEW_TOTAL_QUANTITY"), 
-                  value = paste(round(measurements::conv_unit(infos$total_lastyear, PREF_UNIT_WEIGHT$CODE, "metric_ton"),2), i18n("TOTAL_QUANTITY_UNITS_TONS")),
+                  value = paste(round(measurements::conv_unit(infos$total_lastyear, PREF_UNIT_WEIGHT, "metric_ton"),2), i18n("TOTAL_QUANTITY_UNITS_TONS")),
                   icon = icon("fish"), color = "primary", 
                   width = 6),
                 bs4Dash::infoBox(
@@ -82,7 +82,7 @@ logbooks_overview_server <- function(id, parent.session, lang = NULL, pool, relo
               fluidRow(
                 bs4Dash::infoBox(
                   title = i18n("INFOBOX_OVERVIEW_TOTAL_QUANTITY"), 
-                  value = paste(round(measurements::conv_unit(infos$total_currentyear, PREF_UNIT_WEIGHT$CODE, "metric_ton"),2), i18n("TOTAL_QUANTITY_UNITS_TONS")), 
+                  value = paste(round(measurements::conv_unit(infos$total_currentyear, PREF_UNIT_WEIGHT, "metric_ton"),2), i18n("TOTAL_QUANTITY_UNITS_TONS")), 
                   icon = icon("fish"), color = "primary",
                   width = 6),
                 bs4Dash::infoBox(
@@ -233,8 +233,8 @@ logbooks_overview_server <- function(id, parent.session, lang = NULL, pool, relo
     label = i18n("GLOBAL_QUANTITY_LABEL"),
     df = data_logbooks |> mutate(label = "Total"), 
     colDate = "date", colTarget="label", 
-    ylab = sprintf('%s (%s)', i18n("QUANTITY_PLOT_YLAB"), PREF_UNIT_WEIGHT$CODE),
-    valueUnit = PREF_UNIT_WEIGHT$CODE,
+    ylab = sprintf('%s (%s)', i18n("QUANTITY_PLOT_YLAB"), PREF_UNIT_WEIGHT),
+    valueUnit = PREF_UNIT_WEIGHT,
     colValue="quantity", rank = FALSE,
     mode='plot+table'
   )
@@ -247,8 +247,8 @@ logbooks_overview_server <- function(id, parent.session, lang = NULL, pool, relo
     df = data_logbooks, 
     colDate = "date",
     colTarget = "vesseltype",
-    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"), PREF_UNIT_WEIGHT$CODE),
-    valueUnit = PREF_UNIT_WEIGHT$CODE,
+    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"), PREF_UNIT_WEIGHT),
+    valueUnit = PREF_UNIT_WEIGHT,
     colValue = "quantity",
     rank = FALSE,
     mode = 'plot+table'
@@ -262,8 +262,8 @@ logbooks_overview_server <- function(id, parent.session, lang = NULL, pool, relo
     df = data_logbooks, 
     colDate = "date",
     colTarget = "fishing_gear",
-    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"),PREF_UNIT_WEIGHT$CODE),
-    valueUnit = PREF_UNIT_WEIGHT$CODE,
+    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"),PREF_UNIT_WEIGHT),
+    valueUnit = PREF_UNIT_WEIGHT,
     colValue="quantity",
     rank = FALSE,
     mode = 'plot+table'
@@ -278,8 +278,8 @@ logbooks_overview_server <- function(id, parent.session, lang = NULL, pool, relo
           mutate(text = sprintf("%s-<em>%s</em> (<b>%s</b>)", species_desc, species_sci, species_asfis)),
     colDate = "date",
     colTarget = "species_desc",
-    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"),PREF_UNIT_WEIGHT$CODE),
-    valueUnit = PREF_UNIT_WEIGHT$CODE,
+    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"),PREF_UNIT_WEIGHT),
+    valueUnit = PREF_UNIT_WEIGHT,
     colValue = "quantity",
     colText = "text",
     rank = TRUE,
@@ -296,8 +296,8 @@ logbooks_overview_server <- function(id, parent.session, lang = NULL, pool, relo
     df = data_logbooks |> left_join(fish_group),
     colDate = "date", 
     colTarget = "ISSCAAP_Group_En",
-    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"),PREF_UNIT_WEIGHT$CODE),
-    valueUnit = PREF_UNIT_WEIGHT$CODE,
+    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"),PREF_UNIT_WEIGHT),
+    valueUnit = PREF_UNIT_WEIGHT,
     colValue = "quantity",
     rank = FALSE,
     mode = 'plot+table'
@@ -311,8 +311,8 @@ logbooks_overview_server <- function(id, parent.session, lang = NULL, pool, relo
     df = data_logbooks |> left_join(fish_group),
     colDate = "date",
     colTarget = "landing_site",
-    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"),PREF_UNIT_WEIGHT$CODE),
-    valueUnit = PREF_UNIT_WEIGHT$CODE,
+    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"),PREF_UNIT_WEIGHT),
+    valueUnit = PREF_UNIT_WEIGHT,
     colValue = "quantity", 
     rank = FALSE,
     mode = 'plot+table'
@@ -326,8 +326,8 @@ logbooks_overview_server <- function(id, parent.session, lang = NULL, pool, relo
     df = data_logbooks |> left_join(fish_group),
     colDate = "date",
     colTarget = "fishing_zone",
-    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"),PREF_UNIT_WEIGHT$CODE),
-    valueUnit = PREF_UNIT_WEIGHT$CODE,
+    ylab = sprintf('%s (%s)',i18n("QUANTITY_PLOT_YLAB"),PREF_UNIT_WEIGHT),
+    valueUnit = PREF_UNIT_WEIGHT,
     colValue = "quantity",
     rank = FALSE,
     mode = 'plot+table'

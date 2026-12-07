@@ -14,9 +14,21 @@
 #token expires after a few minutes, so the app gets a new one itself with the refresh token. When
 #Keycloak refuses the refresh token (Keycloak session expired or logged out), the user is asked to log in
 #again: a plain reload is not enough, ShinyProxy would reconnect to the same container and its old tokens.
-#With ShinyProxy each user has their own container (R process), so the tokens kept here are the user's.
+#
+#The tokens and the counters cache are kept per Shiny session (session$userData), not per R process, so two
+#users can never share them, even if several users one day share a container (ShinyProxy "seats"). Note that
+#with seats ShinyProxy cannot give a user's tokens as env vars: OIDC needs one container per user today.
 
-calipseo_api <- new.env()
+#calipseoAPIState
+#@returns the API state (tokens, counters cache) of the current Shiny session. Outside a Shiny session
+#(e.g. an R console during development) a single process-level state is used.
+calipseo_api_no_session <- new.env()
+calipseoAPIState <- function(){
+  session <- shiny::getDefaultReactiveDomain()
+  if(is.null(session)) return(calipseo_api_no_session)
+  if(is.null(session$userData$calipseo_api)) session$userData$calipseo_api <- new.env()
+  session$userData$calipseo_api
+}
 
 #calipseoAPIUrl
 calipseoAPIUrl <- function(){
@@ -80,6 +92,7 @@ calipseoSessionExpired <- function(reason){
 
 #refreshCalipseoAPIToken
 refreshCalipseoAPIToken <- function(){
+  calipseo_api <- calipseoAPIState()
   if(!nzchar(calipseo_api$refresh)) calipseoSessionExpired("no refresh token")
   token_url <- Sys.getenv("OIDC_TOKEN_URL")
   if(!nzchar(token_url)) stop("Calipseo API: OIDC_TOKEN_URL is not set (ShinyProxy container-env)", call. = FALSE)
@@ -107,6 +120,7 @@ refreshCalipseoAPIToken <- function(){
 #calipseoAPIToken
 #@returns a valid access token, refreshed when it expires within the next 30 seconds
 calipseoAPIToken <- function(force_refresh = FALSE){
+  calipseo_api <- calipseoAPIState()
   if(is.null(calipseo_api$access)){
     calipseo_api$access <- Sys.getenv("SHINYPROXY_OIDC_ACCESS_TOKEN")
     calipseo_api$refresh <- Sys.getenv("SHINYPROXY_OIDC_REFRESH_TOKEN")
@@ -125,9 +139,11 @@ calipseoAPIToken <- function(force_refresh = FALSE){
 #@returns the parsed JSON
 calipseoAPIGet <- function(path, query = NULL){
   start <- Sys.time()
-  url <- paste0(calipseoAPIUrl(), path)
+  #query parameters may come in the path ("/x?year=2020") and/or in query = list(...); httr::GET(url, query = NULL)
+  #would drop the ones in the path, so the URL is built here and httr::GET gets no query argument
+  url <- httr::modify_url(paste0(calipseoAPIUrl(), path), query = query)
   get <- function(token){
-    httr::GET(url, query = query, httr::timeout(120), httr::add_headers(Authorization = paste("Bearer", token)))
+    httr::GET(url, httr::timeout(120), httr::add_headers(Authorization = paste("Bearer", token)))
   }
   resp <- get(calipseoAPIToken())
   if(httr::status_code(resp) == 401){
@@ -139,15 +155,64 @@ calipseoAPIGet <- function(path, query = NULL){
   }
   out <- jsonlite::fromJSON(httr::content(resp, as = "text", encoding = "UTF-8"))
   time <- Sys.time() - start
-  DEBUG("⏳ Calipseo API %s processing time: %s %s", path, as(time, "numeric"), attr(time, "units"))
+  DEBUG("\u23F3 Calipseo API '%s' processing time: %s %s", path, as(time, "numeric"), attr(time, "units"))
   out
 }
 
+#<CORE:ME>
+#Fetch user profile (/api/analysis/me) including id,name,email and roles
+fetchUserProfileFromAPI <- function(){
+  calipseo_api <- calipseoAPIState()
+  if(is.null(calipseo_api$user_profile)){
+    DEBUG("Query user profile (API)")
+    calipseo_api$user_profile <- calipseoAPIGet("/api/analysis/me")
+  }
+  calipseo_api$user_profile
+}
+
+#<CORE:COUNTRY>
+#Get country profile
+accessCountryProfileFromAPI <- function(){
+  calipseo_api <- calipseoAPIState()
+  if(is.null(calipseo_api$country_profile)){
+    calipseo_api$country_profile <- calipseoAPIGet("/api/analysis/country")
+  }
+  calipseo_api$country_profile
+}
+#Fetch country params
+accessCountryParamsFromAPI <- function(){
+  calipseo_api <- calipseoAPIState()
+  if(is.null(calipseo_api$country_params)){
+    DEBUG("Query country params (API)")
+    calipseo_api$country_params <- calipseoAPIGet("/api/analysis/country/params")
+  }
+  calipseo_api$country_params
+}
+#Get a country param
+getCountryParamFromAPI <- function(code){
+  out <- NULL 
+  country_param = try(calipseoAPIGet(sprintf("/api/analysis/country/params/%s", code)), silent = T)
+  if(!is(country_param, "try-error")){
+    if(!is.null(country_param$CL_CODE_TABLE)){
+      out <- country_param$CL_CODE
+    } else if(!is.null(country_param$TEXT)){
+      out <- country_param$TEXT
+    } else if(!is.null(country_param$BOOLEAN)){
+      out <- country_param$BOOLEAN
+    } else {
+      out <- NULL
+    }
+  }
+  return(out)
+}
+
+
 #<MODULE:HOME>
 #accessCountersFromAPI
-#All home counters in one call (/api/analysis/counters), kept 10 seconds so that the info boxes share it.
+#All home counters in one call (/api/analysis/counters), kept 10 seconds (per session) so that the info boxes share it.
 #A counter the user has no right for is not in the result.
 accessCountersFromAPI <- function(){
+  calipseo_api <- calipseoAPIState()
   if(is.null(calipseo_api$counters) || difftime(Sys.time(), calipseo_api$counters_time, units = "secs") > 10){
     DEBUG("Query home counters (API)")
     calipseo_api$counters <- calipseoAPIGet("/api/analysis/counters")
@@ -161,4 +226,72 @@ accessCountersFromAPI <- function(){
 countFromAPI <- function(name){
   value <- accessCountersFromAPI()[[name]]
   if(is.null(value)) NA_integer_ else value
+}
+
+#<ARTFISH>
+#accessEffortSurveyPeriodsFromAPI
+accessEffortSurveyPeriodsFromAPI <- function(){
+  calipseoAPIGet("/api/analysis/artfish/periods/effort_survey")
+}
+#accessArtfishA1FromAPI
+accessArtfishA1FromAPI <- function(year = NULL, month = NULL){
+  a1 = calipseoAPIGet("/api/analysis/artfish/raising/active_vessels")
+  if(length(a1)==0){
+    a1 = artfishr::create_active_vessels_template()
+  }
+  return(a1)
+}
+#accessArtfishB1FromAPI
+accessArtfishB1FromAPI <- function(year = NULL, month = NULL){
+  q = NULL
+  if(!is.null(year)){
+    q = list(year = year)
+    if(!is.null(month)) q = c(q, month = month) 
+  }
+  b1 = calipseoAPIGet("/api/analysis/artfish/effort/fisher_interview", query = q)
+  if(length(b1)==0){
+    b1 = artfishr::create_effort_template("fisher_interview")
+  }
+  return(b1)
+}
+#accessArtfishB2FromAPI
+accessArtfishB2FromAPI <- function(year = NULL, month = NULL){
+  q = NULL
+  if(!is.null(year)){
+    q = list(year = year)
+    if(!is.null(month)) q = c(q, month = month) 
+  }
+  b2 = calipseoAPIGet("/api/analysis/artfish/effort/boat_counting", query = q)
+  if(length(b2)==0){
+    b2 = artfishr::create_effort_template("boat_counting")
+  }
+  return(b2)
+}
+#accessArtfishCFromAPI
+accessArtfishCFromAPI <- function(year = NULL, month = NULL, source = c("frame_survey","effort_survey")){
+  source = match.arg(source)
+  q = NULL
+  if(!is.null(year)){
+    q = list(year = year)
+    if(!is.null(month)) q = c(q, month = month) 
+  }
+  q = c(q, source = source)
+  ad = calipseoAPIGet("/api/analysis/artfish/active_days", query = q)
+  if(length(ad)==0){
+    ad = artfishr::create_active_days_template()
+  }
+  return(ad)
+}
+#accessArtfishDFromAPI
+accessArtfishDFromAPI <- function(year = NULL, month = NULL){
+  q = NULL
+  if(!is.null(year)){
+    q = list(year = year)
+    if(!is.null(month)) q = c(q, month = month) 
+  }
+  d = calipseoAPIGet("/api/analysis/artfish/landings", query = q)
+  if(length(d)==0){
+    d = artfishr::create_landings_template()
+  }
+  return(d)
 }

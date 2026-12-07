@@ -32,7 +32,7 @@ market_trade_data_exporter_server <- function(id, parent.session, lang = NULL, p
     data<-accessMarketTradeExporter(pool)
     data$date<-as.Date(data$date)
     
-    default_market<-accessPrefMarket(pool)
+    default_market <- getCountryParam(pool, "PREFMARKET")
     
     market_list<-data%>%
       dplyr::select(market_code,market_name)%>%

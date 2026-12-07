@@ -36,12 +36,12 @@ readSQL <- function(sqlfile,
 }
 
 #getFromSQL
-getFromSQL <- function(con, sql){
+getFromSQL <- function(con, sql, name){
   start <- Sys.time()
   sql_data <- suppressWarnings(dbGetQuery(con, sql))
   end <- Sys.time()
   time = end-start
-  DEBUG("\u23F3 Query processing time: %s %s", as(time, "numeric"), attr(time, "units"))
+  DEBUG("\u23F3 Calipseo DBI Query '%s' processing time: %s %s", name, as(time, "numeric"), attr(time, "units"))
   return(sql_data)
 }
 
@@ -121,17 +121,15 @@ getRemoteReferenceDataset <- function(name){
 #<COMMON>
 #accessAvailableYearsFromDB
 accessAvailableYearsFromDB <- function(con){
-  DEBUG("Query available years")
   fishing_trip_years_sql <- readSQL("data/core/sql/fishing_trip_years.sql")
-  fishing_trip_years <- getFromSQL(con, fishing_trip_years_sql)
+  fishing_trip_years <- getFromSQL(con, fishing_trip_years_sql, "fishing_trip_years")
   return(fishing_trip_years)
 }
 #accessLandingSitesFromDB
 accessLandingSitesFromDB <- function(con, sf = TRUE){
-  DEBUG("Query landing sites")
   landingsites_sql <- readSQL("data/core/sql/landing_sites.sql",
                               language = appConfig$language)
-  landingsites <- getFromSQL(con, landingsites_sql)
+  landingsites <- getFromSQL(con, landingsites_sql, "landing_sites")
   if(sf){
     landingsites <- landingsites[!is.na(landingsites$LONGITUDE) & !is.na(landingsites$LATITUDE),]
     landingsites <- landingsites[landingsites$LONGITUDE != "" & landingsites$LATITUDE != "",]
@@ -141,23 +139,22 @@ accessLandingSitesFromDB <- function(con, sf = TRUE){
 }  
 #accessLandingSiteNamesFromDB
 accessLandingSiteNamesFromDB <- function(con){
-  DEBUG("Query landing site names")
   landingsites_sql <- readSQL("data/core/sql/landing_sites_names.sql")
-  landingsites <- getFromSQL(con, landingsites_sql)[,1]
+  landingsites <- getFromSQL(con, landingsites_sql, "landing_site_names")[,1]
   return(landingsites)
 }
 #accessRefSpeciesFromDB
 accessRefSpeciesFromDB <- function(con, year = NULL){
-  DEBUG("Query Ref Species")
   ref_species_sql <- readSQL("data/core/sql/ref_species.sql", language = appConfig$language)
-  ref_species <- getFromSQL(con, ref_species_sql)
+  ref_species <- getFromSQL(con, ref_species_sql, "species")
+  ref_species$ID <- as.character(ref_species$ID)
   return(ref_species)
 }  
 #accessRefFishingUnitsFromDB
 accessRefFishingUnitsFromDB <- function(con){
-  DEBUG("Query Ref fishing units")
   ref_fishing_units_sql <- readSQL("data/core/sql/ref_fishing_units.sql", language = appConfig$language)
-  ref_fishing_units <- getFromSQL(con, ref_fishing_units_sql)
+  ref_fishing_units <- getFromSQL(con, ref_fishing_units_sql, "fishing_units")
+  ref_fishing_units$ID <- as.character(ref_fishing_units$ID)
   return(ref_fishing_units)
 }
 
@@ -165,17 +162,26 @@ accessRefFishingUnitsFromDB <- function(con){
 
 
 #<COUNTRY PARAMETERS>
-#accessCountryParamFromDB
-accessCountryParamFromDB <- function(con){
-  DEBUG("Query country parameters")
+#accessCountryProfileFromDB 
+#(only caveat for the DBI access method is the absence of timezone that needs to be inherited from appConfig)
+accessCountryProfileFromDB <- function(con){
+  #cnt id
+  cnt_id = getCountryParamFromDB(con, "ISOCODE")
+  cnt_data <- DBI::dbGetQuery(con, sprintf("select * from cl_ref_countries where ID = %s", cnt_id)) |> as.list()
+  cnt_data = list(
+    country = cnt_data[!names(cnt_data) %in% c("UPDATER_ID", "COMMENT", "CREATED_AT", "UPDATED_AT")]
+  )
+  return(cnt_data)
+}
+#accessCountryParamsFromDB
+accessCountryParamsFromDB <- function(con){
   country_param_sql <- readSQL("data/core/sql/country_param.sql")
-  country_param <- getFromSQL(con, country_param_sql)
+  country_param <- getFromSQL(con, country_param_sql, "country_params")
   return(country_param)
 }
 
 #getCountryParamFromDB
 getCountryParamFromDB <- function(con, param, filter_enabled = TRUE){
-  DEBUG("Query country parameters - generic accessor")
   country_param_sql <- readSQL("data/core/sql/country_param.sql")
   country_param_sql <- paste0(
     country_param_sql,
@@ -186,13 +192,13 @@ getCountryParamFromDB <- function(con, param, filter_enabled = TRUE){
     country_param_sql <- paste0(country_param_sql, " AND ENABLED = 1")
   }
   
-  country_param <- getFromSQL(con, country_param_sql)
+  country_param <- getFromSQL(con, country_param_sql, sprintf("country_param [%s]", param))
   
   if(nrow(country_param) == 0){
     return(NULL)
   }
   
-if(!is.na(country_param$CL_CODE_TABLE)){
+  if(!is.na(country_param$CL_CODE_TABLE)){
     
     query2 <- paste0(
       "SELECT CODE FROM ",
@@ -200,127 +206,69 @@ if(!is.na(country_param$CL_CODE_TABLE)){
       " WHERE ID = ",
       country_param$CL_CODE_ID
     )
-    
     value <- dbGetQuery(con, query2)$CODE
   } else if(!is.na(country_param$TEXT)){
-    
     value <- country_param$TEXT
-    
   } else if(!is.na(country_param$BOOLEAN)){
-    
     value <- country_param$BOOLEAN
-    
+  } else if(!is.na(country_param$VALUE_NO_UNIT)){
+    value <- country_param$VALUE_NO_UNIT
   } else {
-    
     value <- NULL
   }
   
   return(value)
 }
 
-#accessCountryEffSurvTypeFromDB
-accessCountryEffSurvTypeFromDB <- function(con,filter_enabled = TRUE){
-  DEBUG("Query country parameter - EFFSURVTPE Code")
-  country_param <- getCountryParamFromDB(con,param="EFFSURVTYPE",filter_enabled)
-  return(country_param)
-} 
-
-#accessFDIMinorStrataFromDB
-accessFDIMinorStrataFromDB <- function(con,filter_enabled = TRUE){
-  DEBUG("Query country parameter - FDI_MINORSTRATA Code")
-  country_param <- getCountryParamFromDB(con,param="FDI_MINORSTRATA",filter_enabled)
-  return(country_param)
-}
-
-#accessPrefMarketFromDB
-accessPrefMarketFromDB <- function(con,filter_enabled = TRUE){
-  DEBUG("Query country parameter - PREFMARKET Code")
-  country_param <- getCountryParamFromDB(con,param="PREFMARKET",filter_enabled)
-  return(country_param)
-}
-
-
-#accessCountryISOCodeFromDB
-accessCountryISOCodeFromDB <- function(con){
-  DEBUG("Query country parameter - ISO3 Code")
-  country_param_sql <- readSQL("data/core/sql/country_isocode.sql")
-  country_param <- getFromSQL(con, country_param_sql)$ISO_3_CODE
-  return(country_param)
-} 
-
-#accessCountryPrefUnitWeightFromDB
-accessCountryPrefUnitWeightFromDB <- function(con){
-  DEBUG("Query country parameter - preferred weight unit")
-  country_param_sql <- readSQL("data/core/sql/country_pref_unit_weight.sql")
-  country_param <- getFromSQL(con, country_param_sql)
-  return(country_param)
-} 
-
-#accessCountryPrefCurrencyFromDB
-accessCountryPrefCurrencyFromDB <- function(con){
-  DEBUG("Query country parameter - preferred currency")
-  country_param_sql <- readSQL("data/core/sql/country_pref_currency.sql")
-  country_param <- getFromSQL(con, country_param_sql)
-  return(country_param)
-}
-
 #<MODULE:HOME>
 #countVesselsFromDB
 countVesselsFromDB <- function(con){
-  DEBUG("Count vessels")
   sql <- readSQL("data/core/sql/count_vessels.sql")
-  count <- getFromSQL(con, sql)
+  count <- getFromSQL(con, sql, "count_vessels")
   return(count$COUNT)
 }
 #countVesselOwnersFromDB
 countVesselOwnersFromDB <- function(con){
-  DEBUG("Count vessel owners")
   sql <- readSQL("data/core/sql/count_vessels_owners.sql")
-  count <- getFromSQL(con, sql)$COUNT
+  count <- getFromSQL(con, sql, "count_vessels_owners")$COUNT
   return(count)
 } 
 #countVesselCaptainsFromDB
 countVesselCaptainsFromDB <- function(con){
-  DEBUG("Count vessel captains")
   sql <- readSQL("data/core/sql/count_vessels_captains.sql")
-  count <- getFromSQL(con, sql)$COUNT
+  count <- getFromSQL(con, sql, "count_vessels_captains")$COUNT
   return(count)
 } 
 #countFishingTripsFromDB
 countFishingTripsFromDB <- function(con){
-  DEBUG("Count fishing trips")
   sql <- readSQL("data/core/sql/count_fishing_trips.sql")
-  count <- getFromSQL(con, sql)$COUNT
+  count <- getFromSQL(con, sql, "count_fishing_trips")$COUNT
 }
 #countLandingSitesFromDB
 countLandingSitesFromDB <- function(con){
-  DEBUG("Count landing sites")
   sql <- readSQL("data/core/sql/count_landing_sites.sql")
-  count <- getFromSQL(con, sql)$COUNT
+  count <- getFromSQL(con, sql, "count_landing_sites")$COUNT
 }
 
 #<COMMON:VESSELS>
 #accessVesselsFromDB
 accessVesselsFromDB <- function(con){
-  DEBUG("Query Vessel list")
   vessels_sql <- readSQL("data/core/sql/vessels.sql", language = appConfig$language)
-  vessels <- getFromSQL(con, vessels_sql)
+  vessels <- getFromSQL(con, vessels_sql, "vessels")
   return(vessels)
 }
 #accessVesselLicensePermitsFromDB
 accessVesselLicensePermitsFromDB <- function(con, id = NULL){
   
   if(!is.null(id)){
-    DEBUG("Query vessel license permits for '%s'", id)
     licensePermit_sql <- readSQL("data/core/sql/vessel_license_permits.sql", 
                                  key = "vlp.PERMIT_NUMBER != '' AND v.REGISTRATION_NUMBER", value = id,
                                  language = appConfig$language)
-    licensePermit <- getFromSQL(con, licensePermit_sql)
+    licensePermit <- getFromSQL(con, licensePermit_sql, sprintf("vessel_license_permits [%s]", id))
   }else{
-    DEBUG("Query vessel license permits")
     licensePermit_sql <- readSQL("data/core/sql/vessel_license_permits.sql",
                                  language = appConfig$language)
-    licensePermit <- getFromSQL(con, licensePermit_sql)
+    licensePermit <- getFromSQL(con, licensePermit_sql, "vessel_license_permits")
     
   }
   return(licensePermit)
@@ -333,70 +281,67 @@ accessVesselLicensePermitsFromDB <- function(con, id = NULL){
 #<MODULE:VESSEL_INFO>
 #accessVesselFromDB
 accessVesselFromDB <- function(con, id){
-  DEBUG("Query vessel '%s'", id)
   vessel_sql <- readSQL("data/core/sql/vessels.sql", 
                         key = "v.ID", value = id, 
                         language = appConfig$language)
-  vessel <- getFromSQL(con, vessel_sql)
+  vessel <- getFromSQL(con, vessel_sql, sprintf("vessels [%s]", id))
   return(vessel)
 }
 #accessVesselHistoricalCharacteristicsFromDB
 accessVesselHistoricalCharacteristicsFromDB <- function(con, id){
-  DEBUG("Query vessel historical characteristics for '%s'", id)
   vessel_historical_char_sql <- readSQL("data/core/sql/vessel_historical_characteristics.sql", 
                                         key = "v.ID", value = id,
                                         language = appConfig$language)
-  vessel_historical_char <- getFromSQL(con, vessel_historical_char_sql)
+  vessel_historical_char <- getFromSQL(con, vessel_historical_char_sql,
+                                       sprintf("vessel_historical_characteristics [%s]", id))
   return(vessel_historical_char)
 }
 
 #accessVesselOwnersFromDB
 accessVesselOwnersFromDB <- function(con, id = NULL){
-  DEBUG("Query vessel owners for '%s'", id)
   vessel_owners_sql <- readSQL("data/core/sql/vessels_owners.sql",
                                key = "v.ID", value = id
   )
-  vessel_owners <- getFromSQL(con, vessel_owners_sql)
+  vessel_owners <- getFromSQL(con, vessel_owners_sql, "vessels_owners")
   return(vessel_owners)
 }  
 
 #accessVesselCatchesFromDB
 accessVesselCatchesFromDB <- function(con, id){
-  DEBUG("Query vessel catches for '%s'", id)
   landing_forms_sql <- readSQL("data/core/sql/fishing_activities.sql", 
                                key = "v.ID", value = id,
                                language = appConfig$language)
-  landing_forms <- getFromSQL(con, landing_forms_sql)
+  landing_forms <- getFromSQL(con, landing_forms_sql, sprintf("vessel_catches [%s]", id))
   return(landing_forms)
 }
 
 #accessVesselCatchesByYearSpeciesFromDB
 accessVesselCatchesByYearSpeciesFromDB <- function(con, id){
-  DEBUG("Query Species catches total by year for vessel '%s'", id)
   species_catches_year_sql <- readSQL("data/core/sql/fish_species_catches_totalbyyear.sql",
                                       key = "v.ID", value = id,
                                       language = appConfig$language)
   
-  species_catches_year <- getFromSQL(con,species_catches_year_sql)
+  species_catches_year <- getFromSQL(con,species_catches_year_sql,
+                                     sprintf("vessel_catches_by_year [%s]", id))
   return(species_catches_year)
 }
 #accessVesselLicensePermitsFromDB -> see <COMMON:VESSELS>
 
 #countVesselOwnersPerVesselFromDB
 countVesselOwnersPerVesselFromDB <- function(con, id){
-  DEBUG("Count vessel owners for vessel '%s'", id)
   vessel_Owners_Per_vessel_sql <- readSQL("data/core/sql/count_vessel_owner_per_vessel.sql", 
                                           key = "v.ID", value = id)
-  vessel_Owners_Per_vessel <- getFromSQL(con, vessel_Owners_Per_vessel_sql)
+  vessel_Owners_Per_vessel <- getFromSQL(con, vessel_Owners_Per_vessel_sql,
+                                         sprintf("count_vessel_owner_per_vessel [%s]", id))
   return(vessel_Owners_Per_vessel)
 }
 
 #countVesselDaysAtSeaFromDB
 countVesselDaysAtSeaFromDB <- function(con, id){
-  DEBUG("Count vessel days at sea for vessel '%s'", id)
   vessel_days_at_sea_sql <- readSQL("data/core/sql/count_vessel_daysatsea.sql", 
                                     key = "v.ID", value = id)
-  vessel_days_at_sea <- getFromSQL(con, vessel_days_at_sea_sql)
+  vessel_days_at_sea <- getFromSQL(con, vessel_days_at_sea_sql,
+                                   sprintf("count_vessel_daysatsea [%s]", id))
   return(vessel_days_at_sea)
 }
 #countFishingTripsPerVesselFromDB
@@ -408,7 +353,8 @@ countFishingTripsPerVesselFromDB <- function(con, id){
     fishingTripsPerVessel_sql <- paste0(fishingTripsPerVessel_sql, " GROUP BY year(ft.DATE_TO);")
   }
   
-  fishingTripsPerVessel_sql <- getFromSQL(con, fishingTripsPerVessel_sql)
+  fishingTripsPerVessel_sql <- getFromSQL(con, fishingTripsPerVessel_sql,
+                                          sprintf("count_fishing_trip_per_vessel [%s]", id))
   return(fishingTripsPerVessel_sql)
 }
 
@@ -416,7 +362,8 @@ countFishingTripsPerVesselFromDB <- function(con, id){
 countVesselFishingGearsFromDB <- function(con, id){
   vessel_fishing_gears_sql <- readSQL("data/core/sql/count_vessel_fishing_gears.sql", 
                                       key = "v.ID", value = id)
-  vessel_fishing_gears <- getFromSQL(con, vessel_fishing_gears_sql)
+  vessel_fishing_gears <- getFromSQL(con, vessel_fishing_gears_sql,
+                                     sprintf("count_vessel_fishing_gears [%s]", id))
   return(vessel_fishing_gears)
 } 
 
@@ -424,7 +371,8 @@ countVesselFishingGearsFromDB <- function(con, id){
 countVesselLicensePermitFromDB <- function(con, id){
   vessel_license_permit_sql <- readSQL("data/core/sql/count_vessel_license_permits.sql", 
                                        key = "v.ID", value = id)
-  vessel_license_permit <- getFromSQL(con, vessel_license_permit_sql)
+  vessel_license_permit <- getFromSQL(con, vessel_license_permit_sql,
+                                      sprintf("count_vessel_license_permits [%s]", id))
   return(vessel_license_permit)
 }
 
@@ -433,17 +381,15 @@ countVesselLicensePermitFromDB <- function(con, id){
 #<MODULE:VESSEL_OVERVIEW>
 #accessVesselInfoFromDB
 accessVesselInfoFromDB <- function(con){
-  DEBUG("Query Vessel info list")
   vessel_info_sql <- readSQL("data/core/sql/vessel_info.sql", language = appConfig$language)
-  vessel_info <- getFromSQL(con, vessel_info_sql)
+  vessel_info <- getFromSQL(con, vessel_info_sql, "vessel_info")
   return(vessel_info)
 }
 #countVesselsByLandingSiteFromDB
 countVesselsByLandingSiteFromDB <- function(con, sf = FALSE){
-  DEBUG("Count vessels by landing site")
   vesselsites_count_sql <- readSQL("data/core/sql/vessels_landing_sites_count.sql",
                                    language = appConfig$language)
-  sites <- getFromSQL(con,  vesselsites_count_sql)
+  sites <- getFromSQL(con,  vesselsites_count_sql, "vessels_landing_sites_count")
   if(sf){
     sites <- sites[!is.na(sites$LONGITUDE) & !is.na(sites$LATITUDE),]
     sites <- sites[sites$LONGITUDE != "" & sites$LATITUDE != "",]
@@ -453,10 +399,10 @@ countVesselsByLandingSiteFromDB <- function(con, sf = FALSE){
 }
 #countVesselTypesByLandingSiteFromDB
 countVesselTypesByLandingSiteFromDB <- function(con, sf = FALSE){
-  DEBUG("Count vessel types by landing site / vessel type")
   vesselsitesvesseltype_count_sql <- readSQL("data/core/sql/vessels_landing_sites_vessel_types_count.sql",
                                              language = appConfig$language)
-  sites <- getFromSQL(con, vesselsitesvesseltype_count_sql)
+  sites <- getFromSQL(con, vesselsitesvesseltype_count_sql,
+                      "vessels_landing_sites_vessel_types_count")
   if(sf){
     sites <- sites[!is.na(sites$LONGITUDE) & !is.na(sites$LATITUDE),]
     sites <- sites[sites$LONGITUDE != "" & sites$LATITUDE != "",]
@@ -470,23 +416,20 @@ countVesselTypesByLandingSiteFromDB <- function(con, sf = FALSE){
 #<MODULE:VESSEL_QA>
 #accessVesselQaNamesFromDB
 accessVesselQaNamesFromDB <- function(con){
-  DEBUG("Query Vessel QA names")
   vessel_qa_names_sql <- readSQL("data/core/sql/vessel_qa_names.sql")
-  vessel_qa_names <- getFromSQL(con, vessel_qa_names_sql)
+  vessel_qa_names <- getFromSQL(con, vessel_qa_names_sql, "vessel_qa_names")
   return(vessel_qa_names)
 }
 #accessVesselQPortsFromDB
 accessVesselQaPortsFromDB <- function(con){
-  DEBUG("Query Vessel QA ports")
   vessel_qa_ports_sql <- readSQL("data/core/sql/vessel_qa_ports.sql")
-  vessel_qa_ports <- getFromSQL(con, vessel_qa_ports_sql)
+  vessel_qa_ports <- getFromSQL(con, vessel_qa_ports_sql, "vessel_qa_ports")
   return(vessel_qa_ports)
 } 
 #accessVesselQaCharacteristicsFromDB
 accessVesselQaCharacteristicsFromDB <- function(con){
-  DEBUG("Query Vessel QA characteristics")
   vessel_qa_characteristics_sql <- readSQL("data/core/sql/vessel_qa_characteristics.sql")
-  vessel_qa_characteristics <- getFromSQL(con, vessel_qa_characteristics_sql)
+  vessel_qa_characteristics <- getFromSQL(con, vessel_qa_characteristics_sql, "vessel_qa_characteristics")
   return(vessel_qa_characteristics)
 }
 #accessVesselsWithFishingTripsFromDB
@@ -495,7 +438,7 @@ accessVesselsWithFishingTripsFromDB <- function(con, year = NULL){
   if(!is.null(year)){
     sql <- paste0(sql, " WHERE year(ft.DATE_FROM) = '", year, "'") 
   }
-  vessel_with_fishing_trips <- getFromSQL(con, sql)
+  vessel_with_fishing_trips <- getFromSQL(con, sql, "vessels_with_fishing_trips")
   return(vessel_with_fishing_trips)
 }
 #accessVesselLicensePermitsFromDB -> see <COMMON:VESSELS>
@@ -504,39 +447,35 @@ accessVesselsWithFishingTripsFromDB <- function(con, year = NULL){
 #<MODULE:INDIVIDUAL_LIST>
 #accessIndividualFromDB
 accessIndividualsFromDB <- function(con){
-  DEBUG("Query individuals")
   individuals_sql <- readSQL("data/core/sql/individuals.sql",
                             language = appConfig$language)
-  individuals <- getFromSQL(con, individuals_sql)
+  individuals <- getFromSQL(con, individuals_sql, "individuals")
   return(individuals)
 }
 
 #<MODULE:INDIVIDUAL_INFO>
 #accessIndividualFromDB
 accessIndividualFromDB <- function(con, individualNumber){
-  DEBUG("Query individual '%s'", individualNumber)
   individual_sql <- readSQL("data/core/sql/individuals.sql", 
                             key = "ind.REG_ENTITY_ID", value = paste0("'", individualNumber, "'"), 
                             language = appConfig$language)
-  individual <- getFromSQL(con, individual_sql)
+  individual <- getFromSQL(con, individual_sql, sprintf("individuals [%s]",individualNumber))
   return(individual)
 }
 
 #<MODULE:INDIVIDUAL_OVERVIEW>
 #accessIndividualInfoFromDB
 accessIndividualInfoFromDB <- function(con){
-  DEBUG("Query country parameter - preferred weight unit")
   individual_info_sql <- readSQL("data/core/sql/individual_info.sql")
-  individual_info <- getFromSQL(con, individual_info_sql)
+  individual_info <- getFromSQL(con, individual_info_sql, "individual_info")
   return(individual_info)
 }
 
 #<MODULE:INDIVIDUAL_QA>
 #accessIndividualQaDOBFromDB
 accessIndividualQaDOBFromDB <- function(con){
-  DEBUG("Query Individuals QA DOB")
   individual_qa_dob_sql <- readSQL("data/core/sql/individual_qa_dob.sql")
-  individual_qa_dob_sql <- getFromSQL(con, individual_qa_dob_sql)
+  individual_qa_dob_sql <- getFromSQL(con, individual_qa_dob_sql, "individual_qa_dob")
   return(individual_qa_dob_sql)
 }
 
@@ -557,7 +496,7 @@ accessFishingActivitiesFromDB <- function(con, year,
   if(!is.null(entityOwner)){
     fa_sql <- paste0(fa_sql, " AND ent.NAME = '", entityOwner, "'")
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "fishing_activities")
   return(fa)
 }
 #accessLandingFormsFromDB
@@ -572,9 +511,8 @@ accessLogBooksFromDB <- function(con, year, vesselId = NULL, entityOwner = NULL)
 #<MODULE:LOGBOOKS_DETAILS>
 #accessVesselsWithLogBooksFromDB
 accessVesselsWithLogBooksFromDB <- function(con){
-  DEBUG("Query vessels with logbooks")
   sql <- readSQL("data/core/sql/vessels_reporting_logbooks.sql")
-  out <- getFromSQL(con, sql)
+  out <- getFromSQL(con, sql, "vessels_reporting_logbooks")
   outids <- out$REGISTRATION_NUMBER
   names(outids) <- out$NAME
   return(outids) 
@@ -582,9 +520,8 @@ accessVesselsWithLogBooksFromDB <- function(con){
 
 #accessVesselsOwnersWithLogBooksFromDB
 accessVesselsOwnersWithLogBooksFromDB <- function(con){
-  DEBUG("Query vessel owners with logbooks")
   sql <- readSQL("data/core/sql/vessels_owners_reporting_logbooks.sql")
-  out <- getFromSQL(con, sql)
+  out <- getFromSQL(con, sql, "vessels_owners_reporting_logbooks")
   return(out$NAME)
 }
 
@@ -596,7 +533,7 @@ accessFishingActivitiesMultiyearFromDB <- function(con,vessel_stat_type = NULL){
   if(!is.null(vessel_stat_type)){
     fa_sql <- paste0(fa_sql, " WHERE v.CL_APP_VESSEL_STAT_TYPE_ID = ", vessel_stat_type)
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "fishing_activities_multiyear")
   return(fa)
 } 
 #accessLogBooksMultiyearFromDB
@@ -608,39 +545,39 @@ accessLogBooksMultiyearFromDB <- function(con){
 #accessSurveyPeriodsFromDB
 accessSurveyPeriodsFromDB <- function(con){
   sql <- readSQL("data/core/sql/survey_periods.sql")
-  out <- getFromSQL(con, sql)
+  out <- getFromSQL(con, sql, "frame_survey_periods")
   return(out)
 }
 
 #accessEffortSurveyPeriodsFromDB
 accessEffortSurveyPeriodsFromDB <- function(con){
   sql <- readSQL("data/core/sql/effort_survey_periods.sql")
-  out <- getFromSQL(con, sql)
+  out <- getFromSQL(con, sql, "effort_survey_periods")
   return(out)
 }
 #accessActivityPeriodsFromDB
 accessActivityPeriodsFromDB <- function(con){
   sql <- readSQL("data/core/sql/activity_periods.sql")
-  out <- getFromSQL(con, sql)
+  out <- getFromSQL(con, sql, "activity_periods")
   return(out)
 }
 #accessors for Artfish methodology
 #accessArtfishA1FromDB
 accessArtfishA1FromDB <- function(con,year = NULL,month=NULL){
   fa_sql <- readSQL("data/core/sql/artfish_A1_active_vessels.sql")
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "artfish_A1_active_vessels")
   return(fa)
 }
 #accessArtfishA1FromDB
 accessArtfishA1EffortSurveyFromDB <- function(con,year = NULL,month=NULL){
   fa_sql <- readSQL("data/core/sql/artfish_A1_active_vessels_by_effort_survey.sql")
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "artfish_A1_active_vessels_by_effort_survey")
   return(fa)
 }
 #accessArtfishA2FromDB
 accessArtfishA2FromDB <- function(con,year = NULL, month = NULL){
   fa_sql <- readSQL("data/core/sql/artfish_A2_census_typology.sql")
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "artfish_A2_census_typology")
   return(fa)
 }
 #accessArtfishB1FromDB
@@ -649,7 +586,7 @@ accessArtfishB1FromDB <- function(con,year = NULL,month=NULL){
   if(!is.null(month)&!is.null(year)){
     fa_sql <- paste0(fa_sql, sprintf(" WHERE s.YEAR = %s AND s.CL_APP_MONTH_ID = %s ",year,month))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "artfish_B1_effort")
   return(fa)
 }
 #accessArtfishB2FromDB
@@ -658,10 +595,19 @@ accessArtfishB2FromDB <- function(con,year = NULL,month=NULL){
   if(!is.null(month)&!is.null(year)){
     fa_sql <- paste0(fa_sql, sprintf(" WHERE s.YEAR = %s AND s.CL_APP_MONTH_ID = %s ",year,month))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "artfish_B2_effort")
   if(any(is.na(fa$fleet_engagement_max))){
     fa[is.na(fa$fleet_engagement_max),]$fleet_engagement_max = fa[is.na(fa$fleet_engagement_max),]$fleet_engagement_number
   }
+  return(fa)
+}
+#accessArtfishB2EffortSurveyFromDB
+accessArtfishB2EffortSurveyFromDB <- function(con,year = NULL,month=NULL){
+  fa_sql <- readSQL("data/core/sql/artfish_B2_effort_by_effort_survey.sql")
+  if(!is.null(month)&!is.null(year)){
+    fa_sql <- paste0(fa_sql, sprintf(" WHERE s.YEAR = %s AND s.CL_APP_MONTH_ID = %s ",year,month))
+  }
+  fa <- getFromSQL(con, fa_sql, "artfish_B2_effort_by_effort_survey")
   return(fa)
 }
 #accessArtfishB3FromDB
@@ -670,7 +616,7 @@ accessArtfishB3FromDB <- function(con,year = NULL,month=NULL){
   if(!is.null(month)&!is.null(year)){
     fa_sql <- paste0(fa_sql, sprintf(" WHERE rec.YEAR = %s AND rec.CL_APP_MONTH_ID = %s ",year,month))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "artfish_B3_effort")
   return(fa)
 }
 #accessArtfishCFromDB
@@ -680,7 +626,7 @@ accessArtfishCFromDB <- function(con,year = NULL,month=NULL){
     fa_sql <- paste0(fa_sql, sprintf(" WHERE YEAR = %s AND CL_APP_MONTH_ID = %s ",year,month))
   }
   fa_sql <- paste(fa_sql, "GROUP BY YEAR, CL_APP_MONTH_ID, CL_STAT_STRATA_ID, CL_FISH_LANDING_SITE_ID, CL_FISH_FISHING_UNIT_ID")
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "artfish_C_active_days")
   return(fa)
 }
 #accessArtfishCEffortSurveyFromDB
@@ -689,7 +635,7 @@ accessArtfishCEffortSurveyFromDB <- function(con,year = NULL,month=NULL){
   if(!is.null(month) & !is.null(year)){
     fa_sql <- paste0(fa_sql, sprintf(" WHERE year = %s AND month = %s ",year, month))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "artfish_C_active_days_by_effort_survey")
   return(fa)
 }
 #accessArtfishDFromDB
@@ -698,19 +644,19 @@ accessArtfishDFromDB <- function(con,year = NULL,month=NULL){
   if(!is.null(month)&!is.null(year)){
     fa_sql <- paste0(fa_sql, sprintf(" WHERE year = %s AND month = %s ",year,month))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "artfish_D_landings")
   return(fa)
 }
 #accessArtfishARegionFromDB
 accessArtfishARegionFromDB <- function(con,year = NULL,month=NULL){
   fa_sql <- readSQL("data/core/sql/artfish_A1_active_vessels_region.sql")
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "artfish_A1_active_vessels_region")
   return(fa)
 }
 #accessArtfishAFleetSegmentFromDB
 accessArtfishAFleetSegmentFromDB <- function(con,year = NULL, month=NULL){
   fa_sql <- readSQL("data/core/sql/artfish_A1_active_vessels_fleet_segment.sql")
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "artfish_A1_active_vessels_fleet_segment")
   return(fa)
 }
 
@@ -739,7 +685,7 @@ accessFishingTripsCatchFromDB <- function(con,trip_type = NULL){
     fa_sql <- paste0(fa_sql, " WHERE ft.CL_FISH_FISHING_TRIP_TYPE_ID = ", trip_type)
   }
   fa_sql <- paste0(fa_sql, " GROUP BY ft.ID, ft.CL_FISH_FISHING_TRIP_TYPE_ID, ft.DATE_FROM, ft.DATE_TO ORDER BY ft.DATE_FROM;")
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "fishing_trips_catch")
   return(fa)
 }
 
@@ -778,15 +724,14 @@ accessObserverReportsHasLogbookFromDB <- function(con,report_id = NULL){
 #<MODULE:MARKET_TRADE_DATA_EXPORTER>
 #accessMarketTradeExporterFromDB
 accessMarketTradeExporterFromDB <- function(con){
-  DEBUG("Query market data exporter")
   sql <- readSQL("data/core/sql/market_trade_exporter.sql")
-  data <- getFromSQL(con, sql)
+  data <- getFromSQL(con, sql, "market_trade_exporter")
   return(data)
 }
 
 #multireporting
 accessFDIFishingActivitiesFromDB <- function(con, year = NULL, month = NULL, receiver, exclude_landing_forms = FALSE){
-  DEBUG("Query FDI fishing activities for year %s - tailored to %s reporting", year, receiver)
+  DEBUG("Query FDI nominal catches for year %s - tailored to %s reporting", year, receiver)
   fa_sql <- readSQL("data/core/sql/fdi_reporting_nominal_catch.sql")
   fa_sql = sprintf("%s AND gearct.CODE = '%s' AND fzct.CODE = '%s' AND dsct.CODE = '%s'",
                    fa_sql, receiver, receiver, receiver) #, receiver)
@@ -796,11 +741,11 @@ accessFDIFishingActivitiesFromDB <- function(con, year = NULL, month = NULL, rec
   if(exclude_landing_forms){
     fa_sql <- paste0(fa_sql, sprintf(" AND ft.CL_FISH_FISHING_TRIP_TYPE_ID <> 5"))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "fdi_reporting_nominal_catch")
 }
 
 accessFDIFishingCEFromDB <- function(con, year = NULL, month = NULL, receiver, exclude_landing_forms = FALSE){
-  DEBUG("Query FDI fishing activities for year %s - tailored to %s reporting", year, receiver)
+  DEBUG("Query FDI catch & effort for year %s - tailored to %s reporting", year, receiver)
   fa_sql <- readSQL("data/core/sql/fdi_reporting_catch_effort.sql") #AMA CHANGED TO NEW SQL QUERY
   fa_sql = sprintf("%s AND gearct.CODE = '%s' AND fzct.CODE = '%s' AND dsct.CODE = '%s' AND fmct.CODE = '%s' AND ptct.CODE = '%s' AND (gcht.CODE = '%s' OR gcht.CODE IS NULL) AND fdt.CODE = '%s'", #ADDED PROCESSING TYPE AND EFFORT TYPE FILTERS
                    fa_sql, receiver, receiver, receiver, receiver, receiver, receiver, receiver)
@@ -810,7 +755,7 @@ accessFDIFishingCEFromDB <- function(con, year = NULL, month = NULL, receiver, e
   if(exclude_landing_forms){
     fa_sql <- paste0(fa_sql, sprintf(" AND ft.CL_FISH_FISHING_TRIP_TYPE_ID <> 5"))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "fdi_reporting_catch_effort")
 }
 
 
@@ -825,7 +770,7 @@ accessFishingTripsFromDB <- function(con,vessel_stat_type = NULL,vesselId = NULL
   if(!is.null(vesselId)){
     fa_sql <- paste0(fa_sql, " WHERE v.REGISTRATION_NUMBER = '", vesselId, "'")
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "fishing_trips")
   return(fa)
 }
 
@@ -836,7 +781,7 @@ accessFishingTripDetailFromDB <- function(con,trip_id = NULL){
   if(!is.null(trip_id)){
     fa_sql <- paste0(fa_sql, " WHERE ft.ID = ", trip_id)
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "fishing_trip_details")
   return(fa)
 }
 
@@ -853,7 +798,7 @@ accessFishingActivitiesWecafcFromDB <- function(con,year,vessel_stat_type = NULL
   if(!is.null(year)){
     fa_sql <- paste0(fa_sql, " AND t.year = ", year)
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "fishing_activities_wecafc")
   return(fa)
 }
 #accessLogBooksWecafcFromDB
@@ -872,7 +817,7 @@ accessEffortDataByFleetSegmentFromDB <- function(con,year = NULL,month=NULL,fish
   if(!is.null(fishing_unit)){
     fa_sql <- paste0(fa_sql, sprintf(" AND s.CL_FISH_FISHING_UNIT_ID = %s",fishing_unit ))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "effort_by_fleet_segment_data")
   return(fa)
 }
 #accessLandingDataByFleetSegmentFromDB
@@ -884,7 +829,7 @@ accessLandingDataByFleetSegmentFromDB <- function(con,year = NULL,month=NULL,fis
   if(!is.null(fishing_unit)){
     fa_sql <- paste0(fa_sql, sprintf(" AND l.fishing_unit = %s",fishing_unit ))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "landing_by_fleet_segment_data")
   return(fa)
 }  
 
@@ -898,7 +843,7 @@ accessLandingDataFromDB <- function(con,year = NULL,month=NULL,fishing_unit = NU
   if(!is.null(fishing_unit)){
     fa_sql <- paste0(fa_sql, sprintf(" AND l.fishing_unit = %s",fishing_unit ))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "landing_data [LCA]")
   return(fa)
 }
 #accessEffortDataFromDB
@@ -910,20 +855,20 @@ accessEffortDataFromDB <- function(con,year = NULL,month=NULL,fishing_unit = NUL
   if(!is.null(fishing_unit)){
     fa_sql <- paste0(fa_sql, sprintf(" AND s.CL_FISH_FISHING_UNIT_ID = %s",fishing_unit ))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "effort_data [LCA]")
   return(fa)
 }
 #accessFishingDaysPerMonthFromDB
 accessFishingDaysPerMonthFromDB <- function(con){
   fa_sql <- readSQL("data/core/sql/dt_fishing_days_per_month.sql")
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "dt_fishing_days_per_month")
   return(fa)
 }
 
 #accessEffortSurveyFromDB
 accessEffortSurveyFromDB <- function(con){
   fa_sql <- readSQL("data/core/sql/dt_effort_survey.sql")
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "dt_effort_survey")
   return(fa)
 }
 
@@ -933,17 +878,16 @@ accessTripDetailByFleetSegmentFromDB <- function(con,year = NULL,month=NULL){
   if(!is.null(year)){
     fa_sql <- paste0(fa_sql, sprintf(" WHERE year(ft.DATE_TO) = %s",year))
   }
-  fa <- getFromSQL(con, fa_sql)
+  fa <- getFromSQL(con, fa_sql, "species_trip_detail_by_fleet_segment")
   return(fa)
 }
 
 #-> GFCM/Task III
 #accessVesselsLandingSiteFromDB
 accessVesselsLandingSiteFromDB <- function(con){
-  DEBUG("Query vessel landing sites")
   vesselsites_sql <- readSQL("data/core/sql/vessels_landing_sites_list.sql",
                              language = appConfig$language)
-  sites <- getFromSQL(con,  vesselsites_sql)
+  sites <- getFromSQL(con,  vesselsites_sql, "vessels_landing_sites_list")
   return(sites)
 }
 
@@ -960,14 +904,9 @@ accessRefSpecies <- function(con, year=NULL){ accessRefSpeciesFromDB(con) }
 accessRefFishingUnits = function(con){ accessRefFishingUnitsFromDB(con) }
 
 #<COUNTRY PARAMETERS>
-accessCountryParam <- function(con){ accessCountryParamFromDB(con) }
-getCountryParam <- function(con, param, filter_enabled = TRUE){getCountryParamFromDB(con,param,filter_enabled)}
-accessCountryEffSurvType <- function(con,filter_enabled = TRUE){accessCountryEffSurvTypeFromDB(con, filter_enabled)}
-accessFDIMinorStrata <- function(con,filter_enabled = TRUE){accessFDIMinorStrataFromDB(con, filter_enabled)}
-accessPrefMarket <- function(con,filter_enabled = TRUE){accessPrefMarketFromDB(con, filter_enabled)}
-accessCountryISOCode <- function(con){ accessCountryISOCodeFromDB(con) }
-accessCountryPrefUnitWeight <- function(con){ accessCountryPrefUnitWeightFromDB(con) }
-accessCountryPrefCurrency <- function(con){ accessCountryPrefCurrencyFromDB(con) }
+accessCountryProfile <- function(con){ if(useCalipseoAPI()) accessCountryProfileFromAPI() else accessCountryProfileFromDB(con)}
+accessCountryParams <- function(con){ if(useCalipseoAPI()) accessCountryParamsFromAPI() else accessCountryParamsFromDB(con) }
+getCountryParam <- function(con, param, filter_enabled = TRUE){ if(useCalipseoAPI()) getCountryParamFromAPI(param) else getCountryParamFromDB(con,param,filter_enabled)}
 
 #<MODULE:HOME>
 #with the Calipseo API (see calipseo_api_utils.R), the counters only count what the user may see (data silo);
@@ -978,7 +917,7 @@ countVesselCaptains <- function(con){ if(useCalipseoAPI()) countFromAPI("vessel_
 countFishingTrips <- function(con){ if(useCalipseoAPI()) countFromAPI("fishing_trips") else countFishingTripsFromDB(con) }
 countYears <- function(con){ if(useCalipseoAPI()) countFromAPI("years") else nrow(accessAvailableYears(con)) }
 #no API counter yet: landing sites will follow the Artfish data silo rules
-countLandingSites <- function(con){ countLandingSitesFromDB(con) }
+countLandingSites <- function(con){ countLandingSitesFromDB(con) } #TODO
 
 #<COMMON:VESSELS>
 accessVessels <- function(con){ accessVesselsFromDB(con) }
@@ -1041,47 +980,50 @@ accessVesselsWithLogBooks <- function(con){ accessVesselsWithLogBooksFromDB(con)
 accessVesselsOwnersWithLogBooks <- function(con){ accessVesselsOwnersWithLogBooksFromDB(con) }
 
 #<MODULE:COMPUTATION>
-accessSurveyPeriods <- function(con){ accessSurveyPeriodsFromDB(con) }
-accessEffortSurveyPeriods <- function(con){ accessEffortSurveyPeriodsFromDB(con)}
-accessActivityPeriods <- function(con){ accessActivityPeriodsFromDB(con) }
+accessSurveyPeriods <- function(con){ accessSurveyPeriodsFromDB(con) } #TODO API
+accessEffortSurveyPeriods <- function(con){ if(useCalipseoAPI()) accessEffortSurveyPeriodsFromAPI() else accessEffortSurveyPeriodsFromDB(con)}
+accessActivityPeriods <- function(con){ accessActivityPeriodsFromDB(con) } #TODO API
 #accessors for Artfish methodology
-accessArtfishA1EffortSurvey <- function(con,year=NULL,month=NULL){ accessArtfishA1EffortSurveyFromDB(con,year=year,month=month) }
 accessArtfishA1 <- function(con,year=NULL,month=NULL){
-  cnt_iso3 = accessCountryISOCode(con)
-  if(cnt_iso3 %in% c("BHR")){
-    #specific case of BHR (for now) where Artfish active vessels are derived from effort survey
-    #parameterization deferred to Calipseo model 2.0 / Calipseo 3.0 with the transition to APIs
-    INFO("Bahrain active vessels - derived from effort survey")
-    accessArtfishA1EffortSurvey(con, year=year, month=month)
+  if(useCalipseoAPI()){
+    accessArtfishA1FromAPI(year=year,month=month)
   }else{
-    accessArtfishA1FromDB(con,year=year,month=month)  
+    switch(getCountryParam(pool, "ARTFISH_A_SOURCE"),
+      "frame_survey" = accessArtfishA1FromDB(con,year=year,month=month),
+      "effort_survey" = accessArtfishA1EffortSurveyFromDB(con, year=year, month=month)
+    )
   }
 }
-accessArtfishA2 <- function(con,year=NULL,month=NULL){ accessArtfishA2FromDB(con,year=year,month=month)   }
-#keep accessArtfishA as identity of accessArtfishA1
-accessArtfishA <- function(con,year=NULL,month=NULL){ accessArtfishA1(con,year=year,month=month) }
-accessArtfishB1 <- function(con,year=NULL,month=NULL){ accessArtfishB1FromDB(con,year=year,month=month) }
-accessArtfishB2 <- function(con,year=NULL,month=NULL){ 
-  accessArtfishB2FromDB(con,year=year,month=month) 
-}
-accessArtfishB3 <- function(con,year=NULL,month=NULL){
-  accessArtfishB3FromDB(con,year=year,month=month)
-}
-accessArtfishCEffortSurvey <- function(con,year=NULL,month=NULL){ accessArtfishCEffortSurveyFromDB(con,year=year,month=month) }
-accessArtfishC <- function(con,year=NULL,month=NULL){ 
-  cnt_iso3 = accessCountryISOCode(con)
-  if(cnt_iso3 %in% c("BHR")){
-    #specific case of BHR (for now) where Artfish active days are derived from effort survey
-    #parameterization deferred to Calipseo model 2.0 / Calipseo 3.0 with the transition to APIs
-    INFO("Bahrain active days - derived from effort survey")
-    accessArtfishCEffortSurvey(con, year=year, month=month)
+accessArtfishA2 <- function(con,year=NULL,month=NULL){ accessArtfishA2FromDB(con,year=year,month=month) } #TODO API
+accessArtfishA <- function(con,year=NULL,month=NULL){ accessArtfishA1(con,year=year,month=month) } #keep accessArtfishA as identity of accessArtfishA1
+accessArtfishB1 <- function(con,year=NULL,month=NULL){ if(useCalipseoAPI()) accessArtfishB1FromAPI(year=year,month=month) else accessArtfishB1FromDB(con,year=year,month=month) }
+accessArtfishB2 <- function(con,year=NULL,month=NULL){
+  if(useCalipseoAPI()){
+    accessArtfishB1FromAPI(year=year,month=month)
   }else{
-    accessArtfishCFromDB(con,year=year,month=month)  
+    switch(getCountryParam(pool, "ARTFISH_B_SOURCE"),
+      "frame_survey" = accessArtfishB2FromDB(con,year=year,month=month),
+      "effort_survey" = accessArtfishB2EffortSurveyFromDB(con, year=year,month=month)
+    )
   }
 }
-accessArtfishD <- function(con,year=NULL,month=NULL){ accessArtfishDFromDB(con,year=year,month=month) }
-accessArtfishARegion <- function(con,year=NULL,month=NULL){ accessArtfishARegionFromDB(con,year=year,month=month) }
-accessArtfishAFleetSegment <- function(con,year=NULL,month=NULL){ accessArtfishAFleetSegmentFromDB(con,year=year,month=month) }
+accessArtfishB3 <- function(con,year=NULL,month=NULL){ accessArtfishB3FromDB(con,year=year,month=month) } #TODO API
+accessArtfishC <- function(con,year=NULL,month=NULL){
+  source = "frame_survey"
+  cnt_iso3 = accessCountryProfile(con) |> _$country$ISO_3_CODE
+  if(cnt_iso3 %in% c("BHR") & year < 2026)
+  if(useCalipseoAPI()){
+    accessArtfishCFromAPI(year=year,month=month,source=source)
+  }else{
+    switch(source,
+      "frame_survey" = accessArtfishCFromDB(con,year=year,month=month),
+      "effort_survey" = accessArtfishCEffortSurveyFromDB(con, year=year, month=month)
+    )
+  }
+}
+accessArtfishD <- function(con,year=NULL,month=NULL){ if(useCalipseoAPI()) accessArtfishDFromAPI(year=year,month=month) else accessArtfishDFromDB(con,year=year,month=month) }
+accessArtfishARegion <- function(con,year=NULL,month=NULL){ accessArtfishARegionFromDB(con,year=year,month=month) } #TODO API
+accessArtfishAFleetSegment <- function(con,year=NULL,month=NULL){ accessArtfishAFleetSegmentFromDB(con,year=year,month=month) } #TODO API
 #multireporting
 accessFDIFishingActivities <- function(con,year=NULL,month=NULL,receiver,exclude_landing_forms=NULL){ accessFDIFishingActivitiesFromDB(con,year=year,month=month,receiver=receiver,exclude_landing_forms=exclude_landing_forms) }
 accessFDIFishingCE <- function(con,year=NULL,month=NULL,receiver,exclude_landing_forms=NULL){ accessFDIFishingCEFromDB(con,year=year,month=month,receiver=receiver,exclude_landing_forms=exclude_landing_forms) }
