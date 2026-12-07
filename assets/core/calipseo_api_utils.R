@@ -216,6 +216,7 @@ accessCodelistFromAPI <- function(name){
   }else{
     ERROR("Codelist '%s' is not supported by Calipseo API", name)
   }
+  out <- out |> dplyr::arrange(NAME)
   out$ID <- as.character(out$ID)
   out
 }

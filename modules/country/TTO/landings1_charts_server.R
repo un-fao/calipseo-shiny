@@ -23,7 +23,7 @@ landings1_charts_server <- function(id, parent.session, lang = NULL, pool, reloa
           collapsible = FALSE
         ),
         bs4Dash::box(width = 6,
-                     selectizeInput(ns("bch_name"), label = i18n("LANDING_SITE_LABEL"), choices = accessLandingSiteNames(pool),
+                     selectizeInput(ns("bch_name"), label = i18n("LANDING_SITE_LABEL"), choices = accessLandingSites(pool) |> _$NAME,
                                     options = list(placeholder = i18n("LANDING_SITE_PLACEHOLDER_LABEL"),
                                                    onInitialize = I('function() { this.setValue(""); }'))),
                      collapsible = FALSE
