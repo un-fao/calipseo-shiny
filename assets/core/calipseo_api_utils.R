@@ -206,6 +206,20 @@ getCountryParamFromAPI <- function(code){
   return(out)
 }
 
+#<CODELISTS>
+#Access codelist from API
+accessCodelistFromAPI <- function(name){
+  out = NULL
+  cl = try(calipseoAPIGet(sprintf("/api/analysis/codelist/%s", name)), silent = T)
+  if(!is(cl, "try-error")){
+    out <- cl
+  }else{
+    ERROR("Codelist '%s' is not supported by Calipseo API", name)
+  }
+  out$ID <- as.character(out$ID)
+  out
+}
+
 
 #<MODULE:HOME>
 #accessCountersFromAPI
