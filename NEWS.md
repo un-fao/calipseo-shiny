@@ -11,7 +11,7 @@
 * [#421](https://github.com/un-fao/calipseo-shiny/issues/421) API - User profile & mechanism to load modules based on user role restrictions
 * [#411](https://github.com/un-fao/calipseo-shiny/issues/411) API - Country profile & params
 * [#435](https://github.com/un-fao/calipseo-shiny/issues/435) API - Codelists 
-* [#410](https://github.com/un-fao/calipseo-shiny/issues/410) API - Artfish data queries – Tier 1 (`A1/A2`,`B1/B2`,`C`,`D` + effort survey periods)
+* [#410](https://github.com/un-fao/calipseo-shiny/issues/410) API - Artfish data queries – Tier 1 (`A1`,`B1/B2`,`C`,`D` + effort survey periods)
 
 ## Enhancements
 
