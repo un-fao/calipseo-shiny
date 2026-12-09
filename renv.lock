@@ -463,9 +463,9 @@
     },
     "artfishr": {
       "Package": "artfishr",
-      "Version": "0.1.20261207",
+      "Version": "0.1.20261209",
       "Source": "GitHub",
-      "Date": "2026-12-07",
+      "Date": "2026-12-09",
       "Title": "ArtFish for R",
       "Authors@R": "c( person(\"Johanna\", \"Herfaut\", role = c(\"aut\")), person(\"Yann\", \"Laurent\", role = c(\"aut\")), person(\"Emmanuel\", \"Blondel\", role = c(\"aut\", \"cre\"), email = \"emmanuel.blondel1@gmail.com\", comment = c(ORCID = \"0000-0002-5870-5762\")), person(\"Alexandre\", \"Bennici\", role = c(\"aut\"), comment = c(ORCID = \"0000-0003-2160-3487\")), person(\"Bracken\", \"Van Niekerk\", role = c(\"ctb\")) )",
       "Maintainer": "Emmanuel Blondel <emmanuel.blondel1@gmail.com>",
@@ -509,8 +509,8 @@
       "RemoteHost": "api.github.com",
       "RemoteRepo": "artfishr",
       "RemoteUsername": "fdiwg",
-      "RemoteRef": "0.1.20261207",
-      "RemoteSha": "9c13f0fd093a0d265a0d03f9125a639dc8959cbf",
+      "RemoteRef": "0.1.20261209",
+      "RemoteSha": "bb011914b1e0df112ef9f87f238b60f3fe837dac",
       "NeedsCompilation": "no",
       "Author": "Johanna Herfaut [aut], Yann Laurent [aut], Emmanuel Blondel [aut, cre] (ORCID: <https://orcid.org/0000-0002-5870-5762>), Alexandre Bennici [aut] (ORCID: <https://orcid.org/0000-0003-2160-3487>), Bracken Van Niekerk [ctb]"
     },
@@ -1946,14 +1946,13 @@
       "Encoding": "UTF-8",
       "RoxygenNote": "7.3.3",
       "Roxygen": "list(r6 = TRUE)",
+      "Author": "Emmanuel Blondel [aut, cre] (ORCID: <https://orcid.org/0000-0002-5870-5762>), Alexandre Bennici [aut] (ORCID: <https://orcid.org/0000-0003-2160-3487>)",
       "RemoteType": "github",
       "RemoteHost": "api.github.com",
-      "RemoteRepo": "fdishinyr",
       "RemoteUsername": "fdiwg",
-      "RemoteRef": "0.1.20261204",
-      "RemoteSha": "fca01f46f7e59a32fbaa9ed6f9037b9c70abf987",
-      "NeedsCompilation": "no",
-      "Author": "Emmanuel Blondel [aut, cre] (ORCID: <https://orcid.org/0000-0002-5870-5762>), Alexandre Bennici [aut] (ORCID: <https://orcid.org/0000-0003-2160-3487>)"
+      "RemoteRepo": "fdishinyr",
+      "RemoteRef": "main",
+      "RemoteSha": "fca01f46f7e59a32fbaa9ed6f9037b9c70abf987"
     },
     "fontawesome": {
       "Package": "fontawesome",
@@ -6758,9 +6757,9 @@
     },
     "vrule": {
       "Package": "vrule",
-      "Version": "0.1.20260209",
+      "Version": "0.1.20261119",
       "Source": "GitHub",
-      "Date": "2026-02-09",
+      "Date": "2026-11-19",
       "Title": "Tools to validate data based on business validation rules",
       "Authors@R": "c( person(\"Emmanuel\", \"Blondel\", role = c(\"aut\", \"cre\"), email = \"emmanuel.blondel@fao.org\", comment = c(ORCID = \"0000-0002-5870-5762\")), person(\"Alexandre\", \"Bennici\", role = c(\"aut\"), email = \"alexandre.bennici@fao.org\", comment = c(ORCID = \"0000-0003-2160-3487\")))",
       "Maintainer": "Emmanuel Blondel <emmanuel.blondel1@gmail.com>",
@@ -6771,29 +6770,29 @@
       "Imports": [
         "R6",
         "jsonlite",
+        "yaml",
         "readr",
-        "stringi",
         "stringr",
         "rhandsontable",
         "data.table",
         "parallel"
       ],
       "Suggests": [
-        "testthat"
+        "testthat",
+        "waldo"
       ],
       "Description": "Provides tools to validate data based on business validation rules",
       "License": "MIT + file LICENSE",
       "URL": "https://github.com/fdiwg/vrule, https://fdiwg.github.io/vrule/",
       "BugReports": "https://github.com/fdiwg/vrule/issues",
-      "RoxygenNote": "7.3.1",
+      "RoxygenNote": "7.3.3",
+      "Author": "Emmanuel Blondel [aut, cre] (ORCID: <https://orcid.org/0000-0002-5870-5762>), Alexandre Bennici [aut] (ORCID: <https://orcid.org/0000-0003-2160-3487>)",
       "RemoteType": "github",
       "RemoteHost": "api.github.com",
-      "RemoteRepo": "vrule",
       "RemoteUsername": "fdiwg",
-      "RemoteRef": "HEAD",
-      "RemoteSha": "37f9c2d0800c90be2f4672302e3c43885f982cc5",
-      "NeedsCompilation": "no",
-      "Author": "Emmanuel Blondel [aut, cre] (ORCID: <https://orcid.org/0000-0002-5870-5762>), Alexandre Bennici [aut] (ORCID: <https://orcid.org/0000-0003-2160-3487>)"
+      "RemoteRepo": "vrule",
+      "RemoteRef": "main",
+      "RemoteSha": "9ae69e270bda0fb13c6ef85a1fd7f29dc0af6e74"
     },
     "waiter": {
       "Package": "waiter",
