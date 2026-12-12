@@ -1,3 +1,10 @@
+# **calipseo-shiny - [v3.2.1](https://github.com/un-fao/calipseo-shiny/releases/tag/v3.2.1) - 2026-12-12**
+
+## Enhancements
+
+* [#439](ttps://github.com/un-fao/calipseo-shiny/issues/439) Artfish - Overview UI - Refactor filters UI to improve user experience
+
+
 # **calipseo-shiny - [v3.2.0](https://github.com/un-fao/calipseo-shiny/releases/tag/v3.2.0) - 2026-12-07**
 
 ## Bug fixes
