@@ -1,9 +1,12 @@
-# **calipseo-shiny - [v3.2.1](https://github.com/un-fao/calipseo-shiny/releases/tag/v3.2.1) - 2026-12-12**
+# **calipseo-shiny - [v3.2.1](https://github.com/un-fao/calipseo-shiny/releases/tag/v3.2.1) - 2026-12-16**
 
 ## Enhancements
 
 * [#439](ttps://github.com/un-fao/calipseo-shiny/issues/439) Artfish - Overview UI - Refactor filters UI to improve user experience
 
+## New requirements
+
+- [artfishr](https://github.com/fdiwg/artfishr/releases/tag/0.1.20261216) R package (0.1.20261216 pre-release)
 
 # **calipseo-shiny - [v3.2.0](https://github.com/un-fao/calipseo-shiny/releases/tag/v3.2.0) - 2026-12-07**
 
