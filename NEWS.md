@@ -1,5 +1,9 @@
 # **calipseo-shiny - [v3.2.1](https://github.com/un-fao/calipseo-shiny/releases/tag/v3.2.1) - 2026-12-16**
 
+## Bug fixes
+
+* [#441](https://github.com/un-fao/calipseo-shiny/issues/441) Artfish excel report generation fails
+
 ## Enhancements
 
 * [#439](ttps://github.com/un-fao/calipseo-shiny/issues/439) Artfish - Overview UI - Refactor filters UI to improve user experience
