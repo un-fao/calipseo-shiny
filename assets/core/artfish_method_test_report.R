@@ -11,6 +11,7 @@ artfish_estimates_test_report <- function(con, data, metadata, file){
   #enrich with codelists
   #-> enrich with fishing units
   ref_fishing_unit = accessRefFishingUnits(con = con) |> dplyr::rename(fishing_unit = ID)
+  rep$fishing_unit = as.character(rep$fishing_unit)
   rep = rep |> 
     dplyr::left_join(ref_fishing_unit) |> #join with fishing_unit ref to inherit names
     dplyr::mutate(fishing_unit = NAME) |> #fill the fishing_unit with the fishing_unit names
@@ -18,6 +19,7 @@ artfish_estimates_test_report <- function(con, data, metadata, file){
     
   #-> enrich with species
   ref_species = accessRefSpecies(con = con) |> dplyr::rename(species = ID)
+  rep$species = as.character(rep$species)
   rep = rep |> 
     dplyr::left_join(ref_species) |> #join with species ref to inherit names
     dplyr::mutate(species = NAME) |> #fill the species with the species names

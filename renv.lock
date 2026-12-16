@@ -463,9 +463,9 @@
     },
     "artfishr": {
       "Package": "artfishr",
-      "Version": "0.1.20261212",
+      "Version": "0.1.20261216",
       "Source": "GitHub",
-      "Date": "2026-12-12",
+      "Date": "2026-12-16",
       "Title": "ArtFish for R",
       "Authors@R": "c( person(\"Johanna\", \"Herfaut\", role = c(\"aut\")), person(\"Yann\", \"Laurent\", role = c(\"aut\")), person(\"Emmanuel\", \"Blondel\", role = c(\"aut\", \"cre\"), email = \"emmanuel.blondel1@gmail.com\", comment = c(ORCID = \"0000-0002-5870-5762\")), person(\"Alexandre\", \"Bennici\", role = c(\"aut\"), comment = c(ORCID = \"0000-0003-2160-3487\")), person(\"Bracken\", \"Van Niekerk\", role = c(\"ctb\")) )",
       "Maintainer": "Emmanuel Blondel <emmanuel.blondel1@gmail.com>",
@@ -510,8 +510,8 @@
       "RemoteHost": "api.github.com",
       "RemoteRepo": "artfishr",
       "RemoteUsername": "fdiwg",
-      "RemoteRef": "0.1.20261212",
-      "RemoteSha": "92f9689d012e07e8f1de172dc4350eccc6426f68",
+      "RemoteRef": "0.1.20261216",
+      "RemoteSha": "d8afbde4508d798dc1cb16b58e2135deafb54492",
       "NeedsCompilation": "no",
       "Author": "Johanna Herfaut [aut], Yann Laurent [aut], Emmanuel Blondel [aut, cre] (ORCID: <https://orcid.org/0000-0002-5870-5762>), Alexandre Bennici [aut] (ORCID: <https://orcid.org/0000-0003-2160-3487>), Bracken Van Niekerk [ctb]"
     },
@@ -6830,14 +6830,14 @@
       "License": "MIT + file LICENSE",
       "URL": "https://github.com/fdiwg/vrule, https://fdiwg.github.io/vrule/",
       "BugReports": "https://github.com/fdiwg/vrule/issues",
-      "RoxygenNote": "7.3.3",
+      "Config/roxygen2/version": "8.0.0",
       "Author": "Emmanuel Blondel [aut, cre] (ORCID: <https://orcid.org/0000-0002-5870-5762>), Alexandre Bennici [aut] (ORCID: <https://orcid.org/0000-0003-2160-3487>)",
       "RemoteType": "github",
       "RemoteHost": "api.github.com",
       "RemoteUsername": "fdiwg",
       "RemoteRepo": "vrule",
       "RemoteRef": "main",
-      "RemoteSha": "9ae69e270bda0fb13c6ef85a1fd7f29dc0af6e74"
+      "RemoteSha": "c07e5162441ea008ab6a5e0933ecbac02658bf02"
     },
     "waiter": {
       "Package": "waiter",
